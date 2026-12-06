@@ -1,0 +1,550 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+/// Visual art style mapped to each Level 4 problem tile and Screen 011 hero.
+enum ProblemArtStyle {
+  signpostDesk,
+  calmBreathing,
+  teamCommunication,
+  confidenceGrowth,
+  timeManagement,
+  interviewPrep,
+  deepFocus,
+  habitTracker,
+  feedbackTalk,
+  boundariesShield,
+}
+
+/// Level 4 taxonomy problem statement item displayed on Screen 010 and
+/// introduced on Screen 011 before stepping through Screens 012–021.
+class Level4Problem {
+  const Level4Problem({
+    required this.id,
+    required this.category,
+    required this.statement,
+    required this.takeaway,
+    required this.durationLabel,
+    required this.baseLikes,
+    required this.artStyle,
+    this.hasScreen012 = true,
+  });
+
+  final String id;
+  final String category;
+  final String statement;
+  final String takeaway;
+  final String durationLabel;
+  final int baseLikes;
+  final ProblemArtStyle artStyle;
+  final bool hasScreen012;
+
+  List<int> get stepNumbers => hasScreen012
+      ? const [12, 13, 15, 17, 19, 20, 21]
+      : const [13, 15, 17, 19, 20, 21];
+
+  int get totalDots => stepNumbers.length;
+}
+
+/// Per-problem walkthrough tracking state across Screen 010, Screen 011, and 012–021.
+class ProblemProgress {
+  const ProblemProgress({
+    this.highestDotCompleted = 0,
+    this.lastScreenNumber,
+    this.hasEverCompleted = false,
+  });
+
+  final int highestDotCompleted;
+  final int? lastScreenNumber;
+  final bool hasEverCompleted;
+
+  ProblemProgress copyWith({
+    int? highestDotCompleted,
+    int? lastScreenNumber,
+    bool clearLastScreen = false,
+    bool? hasEverCompleted,
+  }) {
+    return ProblemProgress(
+      highestDotCompleted: highestDotCompleted ?? this.highestDotCompleted,
+      lastScreenNumber: clearLastScreen
+          ? null
+          : (lastScreenNumber ?? this.lastScreenNumber),
+      hasEverCompleted: hasEverCompleted ?? this.hasEverCompleted,
+    );
+  }
+}
+
+/// Curated Level 4 catalog + deterministic infinite generator for logged-in browsing.
+abstract final class ProblemCatalog {
+  static const List<Level4Problem> baseProblems = [
+    Level4Problem(
+      id: 'l4_career_clarity',
+      category: 'Career Direction',
+      statement: 'I would like more clarity on how to choose the right job and career for myself.',
+      takeaway: 'Map what energizes you against real role signals before making your next move.',
+      durationLabel: '5 min',
+      baseLikes: 248,
+      artStyle: ProblemArtStyle.signpostDesk,
+      hasScreen012: true,
+    ),
+    Level4Problem(
+      id: 'l4_manage_stress',
+      category: 'Personal & Emotional',
+      statement: 'I would like to manage stress more effectively.',
+      takeaway: 'Reset your nervous system in under two minutes with a repeatable trigger audit.',
+      durationLabel: '4 min',
+      baseLikes: 312,
+      artStyle: ProblemArtStyle.calmBreathing,
+      hasScreen012: false,
+    ),
+    Level4Problem(
+      id: 'l4_communication_skills',
+      category: 'Skills & Habits',
+      statement: 'I would like to improve my overall communication skills.',
+      takeaway: 'Lead every update with context, headline, and one clear ask so listeners stay aligned.',
+      durationLabel: '6 min',
+      baseLikes: 419,
+      artStyle: ProblemArtStyle.teamCommunication,
+      hasScreen012: true,
+    ),
+    Level4Problem(
+      id: 'l4_build_confidence',
+      category: 'Personal Growth',
+      statement: 'I would like to build greater confidence in myself.',
+      takeaway: 'Shift self-doubt by collecting concrete evidence of past wins before high-stakes moments.',
+      durationLabel: '5 min',
+      baseLikes: 504,
+      artStyle: ProblemArtStyle.confidenceGrowth,
+      hasScreen012: true,
+    ),
+    Level4Problem(
+      id: 'l4_time_management',
+      category: 'Skills & Habits',
+      statement: 'I would like to manage my time more effectively.',
+      takeaway: 'Protect your top two focus blocks daily instead of reacting to every inbox ping.',
+      durationLabel: '4 min',
+      baseLikes: 187,
+      artStyle: ProblemArtStyle.timeManagement,
+      hasScreen012: false,
+    ),
+    Level4Problem(
+      id: 'l4_interview_prep',
+      category: 'Career Direction',
+      statement:
+          'I would like to prepare effectively for an impactful interview.',
+      takeaway: 'Turn three real stories into crisp outcome-first answers interviewers remember.',
+      durationLabel: '7 min',
+      baseLikes: 362,
+      artStyle: ProblemArtStyle.interviewPrep,
+      hasScreen012: true,
+    ),
+    Level4Problem(
+      id: 'l4_improve_focus',
+      category: 'Skills & Habits',
+      statement: 'I would like to improve my focus.',
+      takeaway: 'Reduce context switching with 25-minute single-task sprints and clean stopping cues.',
+      durationLabel: '4 min',
+      baseLikes: 291,
+      artStyle: ProblemArtStyle.deepFocus,
+      hasScreen012: false,
+    ),
+    Level4Problem(
+      id: 'l4_useful_habits',
+      category: 'Skills & Habits',
+      statement:
+          'I would like to build useful habits and maintain them consistently.',
+      takeaway: 'Anchor one tiny two-minute habit onto an existing daily routine to keep streaks alive.',
+      durationLabel: '5 min',
+      baseLikes: 336,
+      artStyle: ProblemArtStyle.habitTracker,
+      hasScreen012: true,
+    ),
+    Level4Problem(
+      id: 'l4_speak_meetings',
+      category: 'Skills & Habits',
+      statement: 'I get nervous speaking up in group meetings and hesitate to share ideas.',
+      takeaway: 'Prepare one concise question or headline before the call to break the silence early.',
+      durationLabel: '5 min',
+      baseLikes: 445,
+      artStyle: ProblemArtStyle.teamCommunication,
+      hasScreen012: true,
+    ),
+    Level4Problem(
+      id: 'l4_tough_feedback',
+      category: 'Leadership & Influence',
+      statement: 'I find it hard to give honest constructive feedback without sounding harsh.',
+      takeaway: 'Pair specific observed behavior with shared team impact so feedback lands safely.',
+      durationLabel: '6 min',
+      baseLikes: 215,
+      artStyle: ProblemArtStyle.feedbackTalk,
+      hasScreen012: true,
+    ),
+    Level4Problem(
+      id: 'l4_set_boundaries',
+      category: 'Personal & Emotional',
+      statement: 'I struggle to say no to extra requests and end up stretched too thin.',
+      takeaway: 'Offer a clear trade-off timeline instead of a vague yes when capacity is full.',
+      durationLabel: '4 min',
+      baseLikes: 378,
+      artStyle: ProblemArtStyle.boundariesShield,
+      hasScreen012: false,
+    ),
+    Level4Problem(
+      id: 'l4_imposter_feelings',
+      category: 'Personal Growth',
+      statement: 'I feel like an imposter around senior peers even when my work is strong.',
+      takeaway:
+          'Separate unfamiliarity with a new level from lack of capability.',
+      durationLabel: '5 min',
+      baseLikes: 488,
+      artStyle: ProblemArtStyle.confidenceGrowth,
+      hasScreen012: true,
+    ),
+    Level4Problem(
+      id: 'l4_promotion_case',
+      category: 'Career Direction',
+      statement: 'I want to make a clear, compelling case for a promotion or role growth.',
+      takeaway: 'Document measurable business outcomes quarterly rather than waiting for review week.',
+      durationLabel: '6 min',
+      baseLikes: 267,
+      artStyle: ProblemArtStyle.signpostDesk,
+      hasScreen012: true,
+    ),
+    Level4Problem(
+      id: 'l4_stakeholder_alignment',
+      category: 'Leadership & Influence',
+      statement: 'I need practical ways to align stakeholders who disagree on priorities.',
+      takeaway: 'Surface shared success metrics first before debating execution trade-offs.',
+      durationLabel: '6 min',
+      baseLikes: 194,
+      artStyle: ProblemArtStyle.teamCommunication,
+      hasScreen012: true,
+    ),
+    Level4Problem(
+      id: 'l4_overthinking_decisions',
+      category: 'Personal & Emotional',
+      statement: 'I overthink important career choices and delay taking the first step.',
+      takeaway: 'Run a small reversible 7-day experiment whenever perfection stalls movement.',
+      durationLabel: '5 min',
+      baseLikes: 329,
+      artStyle: ProblemArtStyle.calmBreathing,
+      hasScreen012: false,
+    ),
+    Level4Problem(
+      id: 'l4_executive_presence',
+      category: 'Personal Growth',
+      statement: 'I want to project calmer authority and clarity when presenting updates.',
+      takeaway: 'Pause for one full breath after your opening headline to invite attention.',
+      durationLabel: '5 min',
+      baseLikes: 274,
+      artStyle: ProblemArtStyle.interviewPrep,
+      hasScreen012: true,
+    ),
+    Level4Problem(
+      id: 'l4_procrastination_loop',
+      category: 'Skills & Habits',
+      statement: 'I keep postponing complex tasks until deadlines create unnecessary stress.',
+      takeaway:
+          'Break ambiguous deliverables into one 10-minute ugly first draft.',
+      durationLabel: '4 min',
+      baseLikes: 356,
+      artStyle: ProblemArtStyle.habitTracker,
+      hasScreen012: false,
+    ),
+    Level4Problem(
+      id: 'l4_role_transition',
+      category: 'Career Direction',
+      statement: 'I am stepping into a new team or role and want a confident first 30 days.',
+      takeaway:
+          'Listen to 5 key partners early and pick one high-trust quick win.',
+      durationLabel: '6 min',
+      baseLikes: 209,
+      artStyle: ProblemArtStyle.signpostDesk,
+      hasScreen012: true,
+    ),
+    Level4Problem(
+      id: 'l4_receive_criticism',
+      category: 'Personal & Emotional',
+      statement: 'Critical feedback lingers in my head for days and hurts my momentum.',
+      takeaway: 'Extract one actionable adjustment from feedback and release the emotional tone.',
+      durationLabel: '4 min',
+      baseLikes: 281,
+      artStyle: ProblemArtStyle.feedbackTalk,
+      hasScreen012: false,
+    ),
+    Level4Problem(
+      id: 'l4_deep_work_noise',
+      category: 'Skills & Habits',
+      statement: 'Constant notifications and chat messages break my concentration throughout the day.',
+      takeaway: 'Batch message checks to top-of-hour windows so deep thinking stays uninterrupted.',
+      durationLabel: '5 min',
+      baseLikes: 317,
+      artStyle: ProblemArtStyle.deepFocus,
+      hasScreen012: true,
+    ),
+    Level4Problem(
+      id: 'l4_delegate_work',
+      category: 'Leadership & Influence',
+      statement: 'I hesitate to delegate tasks because it feels faster to just finish them myself.',
+      takeaway: 'Define expected outcomes and checkpoints upfront so ownership transfers cleanly.',
+      durationLabel: '5 min',
+      baseLikes: 173,
+      artStyle: ProblemArtStyle.timeManagement,
+      hasScreen012: true,
+    ),
+    Level4Problem(
+      id: 'l4_networking_awkward',
+      category: 'Career Direction',
+      statement: 'Reaching out to people outside my team feels awkward and transactional.',
+      takeaway: 'Lead with genuine curiosity about a shared problem rather than asking for favors.',
+      durationLabel: '4 min',
+      baseLikes: 242,
+      artStyle: ProblemArtStyle.interviewPrep,
+      hasScreen012: false,
+    ),
+    Level4Problem(
+      id: 'l4_work_life_switch',
+      category: 'Personal & Emotional',
+      statement: 'I struggle to switch off mentally after work and feel drained the next morning.',
+      takeaway: 'Close each day with a 3-minute shutdown list to park tomorrow’s loose ends.',
+      durationLabel: '4 min',
+      baseLikes: 398,
+      artStyle: ProblemArtStyle.boundariesShield,
+      hasScreen012: false,
+    ),
+    Level4Problem(
+      id: 'l4_negotiate_scope',
+      category: 'Leadership & Influence',
+      statement: 'I want to negotiate realistic timelines and compensation without feeling guilty.',
+      takeaway: 'Anchor requests to concrete value delivered and market benchmarks calmly.',
+      durationLabel: '6 min',
+      baseLikes: 311,
+      artStyle: ProblemArtStyle.confidenceGrowth,
+      hasScreen012: true,
+    ),
+  ];
+
+  static const List<({String category, String prefix, ProblemArtStyle style})>
+  _infiniteTemplates = [
+    (
+      category: 'Career Direction',
+      prefix: 'I want practical clarity on navigating',
+      style: ProblemArtStyle.signpostDesk,
+    ),
+    (
+      category: 'Personal & Emotional',
+      prefix: 'I want a steadier way to stay calm during',
+      style: ProblemArtStyle.calmBreathing,
+    ),
+    (
+      category: 'Skills & Habits',
+      prefix: 'I want to build a sharper daily habit for',
+      style: ProblemArtStyle.habitTracker,
+    ),
+    (
+      category: 'Personal Growth',
+      prefix: 'I want to grow stronger confidence around',
+      style: ProblemArtStyle.confidenceGrowth,
+    ),
+    (
+      category: 'Leadership & Influence',
+      prefix: 'I want to influence decisions more clearly during',
+      style: ProblemArtStyle.teamCommunication,
+    ),
+    (
+      category: 'Skills & Habits',
+      prefix: 'I want to protect deep focus while handling',
+      style: ProblemArtStyle.deepFocus,
+    ),
+  ];
+
+  static const List<String> _infiniteTopics = [
+    'cross-functional roadmap reviews',
+    'unclear manager expectations',
+    'high-visibility sprint demos',
+    'ambiguous new project briefs',
+    'peer disagreements on strategy',
+    'quarterly career growth check-ins',
+    'competing urgent stakeholder requests',
+    'recovering momentum after a setback',
+    'preparing executive summary slides',
+    'building trust with remote teammates',
+    'stepping up into stretch leadership',
+    'handling unexpected deadline shifts',
+  ];
+
+  /// Returns `count` Level 4 taxonomy problems (infinitely extensible when logged in).
+  static List<Level4Problem> buildCatalogUpTo(int count) {
+    final result = <Level4Problem>[];
+    for (var i = 0; i < count; i++) {
+      result.add(byIndex(i));
+    }
+    return result;
+  }
+
+  static Level4Problem byIndex(int index) {
+    if (index < baseProblems.length) {
+      return baseProblems[index];
+    }
+    final offset = index - baseProblems.length;
+    final tpl = _infiniteTemplates[offset % _infiniteTemplates.length];
+    final topic = _infiniteTopics[(offset * 5 + 3) % _infiniteTopics.length];
+    final cycle = (offset ~/ _infiniteTopics.length) + 2;
+    final suffix = cycle > 2 ? ' (Part $cycle)' : '';
+    return Level4Problem(
+      id: 'l4_inf_$index',
+      category: tpl.category,
+      statement: '${tpl.prefix} $topic$suffix.',
+      takeaway:
+          'Identify the smallest controllable action for $topic and test it before your next check-in.',
+      durationLabel: '${4 + (index % 3)} min',
+      baseLikes: 120 + ((index * 37) % 290),
+      artStyle: tpl.style,
+      hasScreen012: index.isEven,
+    );
+  }
+
+  static Level4Problem findById(String id) {
+    for (final p in baseProblems) {
+      if (p.id == id) return p;
+    }
+    if (id.startsWith('l4_inf_')) {
+      final parsed = int.tryParse(id.substring('l4_inf_'.length));
+      if (parsed != null && parsed >= baseProblems.length) {
+        return byIndex(parsed);
+      }
+    }
+    return baseProblems.first;
+  }
+}
+
+class IsLoggedInNotifier extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void logIn() => state = true;
+  void logOut() => state = false;
+  void toggle() => state = !state;
+}
+
+class LikedProblemsNotifier extends Notifier<Set<String>> {
+  @override
+  Set<String> build() => <String>{};
+
+  void toggle(String problemId) {
+    final next = Set<String>.from(state);
+    if (!next.remove(problemId)) {
+      next.add(problemId);
+    }
+    state = next;
+  }
+}
+
+class ProblemProgressNotifier extends Notifier<Map<String, ProblemProgress>> {
+  @override
+  Map<String, ProblemProgress> build() => <String, ProblemProgress>{};
+
+  /// Reopening a completed tile starts a fresh attempt while retaining its
+  /// completion record (`hasEverCompleted`).
+  void prepareFreshAttemptIfCompleted(String problemId) {
+    final current = state[problemId];
+    if (current == null || !current.hasEverCompleted) return;
+    if (current.highestDotCompleted == 0 && current.lastScreenNumber == null) {
+      return;
+    }
+    state = {
+      ...state,
+      problemId: current.copyWith(
+        highestDotCompleted: 0,
+        clearLastScreen: true,
+        hasEverCompleted: true,
+      ),
+    };
+  }
+
+  void recordStepVisited({
+    required String problemId,
+    required int dotIndexCompleted,
+    required int screenNumber,
+  }) {
+    final current = state[problemId] ?? const ProblemProgress();
+    final nextHighest = dotIndexCompleted > current.highestDotCompleted
+        ? dotIndexCompleted
+        : current.highestDotCompleted;
+    state = {
+      ...state,
+      problemId: current.copyWith(
+        highestDotCompleted: nextHighest,
+        lastScreenNumber: screenNumber,
+      ),
+    };
+  }
+
+  void markCompleted({required String problemId, required int totalDots}) {
+    final current = state[problemId] ?? const ProblemProgress();
+    state = {
+      ...state,
+      problemId: current.copyWith(
+        highestDotCompleted: totalDots,
+        lastScreenNumber: 21,
+        hasEverCompleted: true,
+      ),
+    };
+  }
+}
+
+class PendingTileCompletionNotifier extends Notifier<String?> {
+  @override
+  String? build() => null;
+
+  void setPending(String problemId) => state = problemId;
+  void clear() => state = null;
+}
+
+class ExploreCatalogCountNotifier extends Notifier<int> {
+  @override
+  int build() => 6;
+
+  void loadNextBatch(bool isLoggedIn) {
+    final next = state + 6;
+    state = isLoggedIn ? next : (next > 20 ? 20 : next);
+  }
+
+  void ensureLoggedInBuffer() {
+    if (state < 24) state = 24;
+  }
+}
+
+class ExploreScrollOffsetNotifier extends Notifier<double> {
+  @override
+  double build() => 0.0;
+
+  void save(double offset) => state = offset;
+}
+
+final isLoggedInProvider = NotifierProvider<IsLoggedInNotifier, bool>(
+  IsLoggedInNotifier.new,
+);
+
+final likedProblemIdsProvider =
+    NotifierProvider<LikedProblemsNotifier, Set<String>>(
+      LikedProblemsNotifier.new,
+    );
+
+final problemProgressMapProvider =
+    NotifierProvider<ProblemProgressNotifier, Map<String, ProblemProgress>>(
+      ProblemProgressNotifier.new,
+    );
+
+final pendingTileCompletionIdProvider =
+    NotifierProvider<PendingTileCompletionNotifier, String?>(
+      PendingTileCompletionNotifier.new,
+    );
+
+final exploreCatalogCountProvider =
+    NotifierProvider<ExploreCatalogCountNotifier, int>(
+      ExploreCatalogCountNotifier.new,
+    );
+
+final exploreScrollOffsetProvider =
+    NotifierProvider<ExploreScrollOffsetNotifier, double>(
+      ExploreScrollOffsetNotifier.new,
+    );
