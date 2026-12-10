@@ -1,16 +1,26 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/tour_tokens.dart';
 import '../../../core/widgets/phone_viewport_shell.dart';
 import '../../onboarding/intake/data/intake_state.dart';
 import '../audio/explore_audio_service.dart';
 import '../data/explore_models.dart';
+import '../data/walkthrough_content.dart';
+import '../widgets/emotional_avatar.dart';
+import '../widgets/walkthrough_chrome.dart';
 
-/// Interactive step screens (`Screen012`..`Screen021`) for the selected Level 4
-/// problem. Tracks progress dots accurately and returns to Screen 011 when
-/// Screen 021 finishes.
+/// Interactive walkthrough screens (`Screen012`..`Screen021`) implementing:
+/// - `Screen012`: "What do you want?" radio path selector (when configured)
+/// - `Screen013`–`Screen015`: Scenario Questions 1–3 of 3 with immediate option
+///   highlight, Check Answer reveal, Happy/Sad interactive companion avatars,
+///   cheer sound, and retained state when returning to Screen 011
+/// - `Screen016`: Build Your Action Plan
+/// - `Screen020`: Review Your Action Plan
+/// - `Screen021`: Final Check-in & completion
 class WalkthroughStepScreen extends ConsumerStatefulWidget {
   const WalkthroughStepScreen({
     super.key,
@@ -27,18 +37,41 @@ class WalkthroughStepScreen extends ConsumerStatefulWidget {
 }
 
 class _WalkthroughStepScreenState extends ConsumerState<WalkthroughStepScreen> {
-  final TextEditingController _noteController = TextEditingController();
+  final TextEditingController _whatController = TextEditingController();
+  final TextEditingController _successController = TextEditingController();
+  bool _showWhatError = false;
 
-  static const Color _bgTop = Color(0xFFF1F5FB);
-  static const Color _bgBottom = Color(0xFFE5ECF7);
-  static const Color _brandBlue = Color(0xFF214296);
+  static const Color _bgTop = Color(0xFFF1F6FC);
+  static const Color _bgBottom = Color(0xFFE7EFFA);
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _recordVisit();
-    });
+    _syncControllersFromSession();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _recordVisit());
+  }
+
+  @override
+  void didUpdateWidget(covariant WalkthroughStepScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.stepNumber != widget.stepNumber ||
+        oldWidget.problemId != widget.problemId) {
+      _showWhatError = false;
+      _syncControllersFromSession();
+      WidgetsBinding.instance.addPostFrameCallback((_) => _recordVisit());
+    }
+  }
+
+  void _syncControllersFromSession() {
+    final session =
+        ref.read(walkthroughSessionMapProvider)[widget.problemId] ??
+        const WalkthroughSessionState();
+    if (_whatController.text != session.actionWhat) {
+      _whatController.text = session.actionWhat;
+    }
+    if (_successController.text != session.actionSuccess) {
+      _successController.text = session.actionSuccess;
+    }
   }
 
   void _recordVisit() {
@@ -47,11 +80,14 @@ class _WalkthroughStepScreenState extends ConsumerState<WalkthroughStepScreen> {
     final steps = problem.stepNumbers;
     final idx = steps.indexOf(widget.stepNumber);
     if (idx >= 0) {
+      // For Screen 012–015, dots are completed upon confirming choice / checking answer;
+      // visiting steps 16+ marks progress up to that dot.
+      final completedDots = widget.stepNumber <= 15 ? idx : idx + 1;
       ref
           .read(problemProgressMapProvider.notifier)
           .recordStepVisited(
             problemId: problem.id,
-            dotIndexCompleted: idx + 1,
+            dotIndexCompleted: completedDots,
             screenNumber: widget.stepNumber,
           );
     }
@@ -59,21 +95,51 @@ class _WalkthroughStepScreenState extends ConsumerState<WalkthroughStepScreen> {
 
   @override
   void dispose() {
-    _noteController.dispose();
+    _whatController.dispose();
+    _successController.dispose();
     super.dispose();
   }
 
-  String _stepPrompt(int screenNum, Level4Problem problem) {
-    return switch (screenNum) {
-      12 =>
-        'Before diving in, rate how challenging "${problem.category}" feels for you today and spot what feels easiest to adjust.',
-      13 => 'Name one recent real situation where this problem showed up so we can anchor your next practical step.',
-      15 => 'Reframe the moment: what is one helpful signal or perspective you can carry into the next conversation?',
-      17 => 'Choose one small 5-minute action you are willing to try within the next 48 hours.',
-      19 => 'Spot one potential obstacle ahead and write a quick if-then fallback plan.',
-      20 => 'Review your quick takeaway: "${problem.takeaway}"',
-      _ => 'Final check-in (Screen021): Confirm your commitment and complete this walkthrough.',
-    };
+  void _navigateNextStep(Level4Problem problem, int currentIndex) {
+    final steps = problem.stepNumbers;
+    final isMuted = ref.read(intakeMutedProvider);
+    final audio = ref.read(exploreAudioProvider)..setMuted(isMuted);
+    audio.playForwardTone();
+
+    if (currentIndex >= steps.length - 1) {
+      ref
+          .read(problemProgressMapProvider.notifier)
+          .markCompleted(
+            problemId: problem.id,
+            totalDots: problem.totalDots,
+          );
+      context.go('/onboarding/screen-011/${problem.id}');
+    } else {
+      final nextStep = steps[currentIndex + 1];
+      context.go('/onboarding/walkthrough/${problem.id}/$nextStep');
+    }
+  }
+
+  int _computedCompletedDots({
+    required Level4Problem problem,
+    required int currentIdx,
+    required WalkthroughSessionState session,
+    required ProblemProgress? progress,
+  }) {
+    var dots = progress?.highestDotCompleted ?? 0;
+    if (widget.stepNumber == 12 && session.goalConfirmed && dots < 1) {
+      dots = 1;
+    }
+    if (widget.stepNumber >= 13 &&
+        widget.stepNumber <= 15 &&
+        session.checkedSteps.contains(widget.stepNumber) &&
+        dots < currentIdx + 1) {
+      dots = currentIdx + 1;
+    }
+    if (widget.stepNumber >= 16 && dots < currentIdx) {
+      dots = currentIdx;
+    }
+    return dots.clamp(0, problem.totalDots);
   }
 
   @override
@@ -81,11 +147,22 @@ class _WalkthroughStepScreenState extends ConsumerState<WalkthroughStepScreen> {
     final problem = ProblemCatalog.findById(widget.problemId);
     final steps = problem.stepNumbers;
     final idx = steps.indexOf(widget.stepNumber).clamp(0, steps.length - 1);
-    final isFinal = idx == steps.length - 1;
 
+    final session =
+        ref.watch(walkthroughSessionMapProvider)[problem.id] ??
+        const WalkthroughSessionState();
+    final progress = ref.watch(problemProgressMapProvider)[problem.id];
     final likedIds = ref.watch(likedProblemIdsProvider);
     final isLiked = likedIds.contains(problem.id);
     final likeCount = problem.baseLikes + (isLiked ? 1 : 0);
+    final useMale = ref.watch(userIsMaleAvatarProvider);
+
+    final completedDots = _computedCompletedDots(
+      problem: problem,
+      currentIdx: idx,
+      session: session,
+      progress: progress,
+    );
 
     return PhoneViewportShell(
       child: Scaffold(
@@ -103,228 +180,53 @@ class _WalkthroughStepScreenState extends ConsumerState<WalkthroughStepScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Top bar: Back + Dots + Synced Like button
-                  Row(
-                    children: [
-                      Semantics(
-                        button: true,
-                        label: 'Back to Problem Introduction',
-                        child: InkWell(
-                          onTap: () => context.go(
-                            '/onboarding/screen-011/${problem.id}',
-                          ),
-                          borderRadius: BorderRadius.circular(20),
-                          child: const SizedBox(
-                            width: 40,
-                            height: 40,
-                            child: Align(
-                              alignment: Alignment.centerLeft,
-                              child: Icon(
-                                Icons.arrow_back_rounded,
-                                size: 24,
-                                color: _brandBlue,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: List.generate(steps.length, (i) {
-                          final active = i <= idx;
-                          return Padding(
-                            padding: const EdgeInsets.only(right: 5),
-                            child: Container(
-                              width: active ? 11 : 9,
-                              height: active ? 11 : 9,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: active ? _brandBlue : Colors.transparent,
-                                border: Border.all(
-                                  color: active
-                                      ? _brandBlue
-                                      : const Color(0xFF9AA8C0),
-                                  width: 1.6,
-                                ),
-                              ),
-                            ),
-                          );
-                        }),
-                      ),
-                      const Spacer(),
-                      InkWell(
-                        onTap: () => ref
-                            .read(likedProblemIdsProvider.notifier)
-                            .toggle(problem.id),
-                        borderRadius: BorderRadius.circular(999),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 11,
-                            vertical: 6,
-                          ),
-                          decoration: BoxDecoration(
-                            color: isLiked
-                                ? TourColors.coral.withValues(alpha: 0.12)
-                                : TourColors.white,
-                            borderRadius: BorderRadius.circular(999),
-                            border: Border.all(
-                              color: isLiked
-                                  ? TourColors.coral
-                                  : const Color(0xFFD7E0F0),
-                            ),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                isLiked
-                                    ? Icons.favorite_rounded
-                                    : Icons.favorite_border_rounded,
-                                size: 16,
-                                color: isLiked
-                                    ? TourColors.coral
-                                    : const Color(0xFF566B92),
-                              ),
-                              const SizedBox(width: 5),
-                              Text(
-                                '$likeCount',
-                                style: TextStyle(
-                                  fontFamily: TourTypography.sansFamily,
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: isLiked
-                                      ? TourColors.coral
-                                      : const Color(0xFF283B63),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
+                  WalkthroughTopBar(
+                    backLabel: 'Back to Problem Introduction',
+                    onBack: () =>
+                        context.go('/onboarding/screen-011/${problem.id}'),
+                    totalDots: steps.length,
+                    completedDots: completedDots,
+                    activeDotIndex: idx,
+                    isLiked: isLiked,
+                    likeCount: likeCount,
+                    showLikeCounter: true,
+                    onToggleLike: null,
                   ),
-                  const SizedBox(height: 16),
-
-                  Text(
-                    'SCREEN 0${widget.stepNumber} · STEP ${idx + 1} OF ${steps.length}',
-                    style: const TextStyle(
-                      fontFamily: TourTypography.sansFamily,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 1.2,
-                      color: _brandBlue,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    problem.statement,
-                    style: const TextStyle(
-                      fontFamily: TourTypography.sansFamily,
-                      fontSize: 19,
-                      fontWeight: FontWeight.w700,
-                      height: 1.24,
-                      color: Color(0xFF142447),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 12),
 
                   Expanded(
-                    child: Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(18),
-                      decoration: BoxDecoration(
-                        color: TourColors.white,
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: const Color(0xFFE0E8F5)),
+                    child: switch (widget.stepNumber) {
+                      12 => _buildScreen012GoalSelection(
+                        problem: problem,
+                        idx: idx,
+                        session: session,
+                        useMale: useMale,
                       ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            _stepPrompt(widget.stepNumber, problem),
-                            style: const TextStyle(
-                              fontFamily: TourTypography.sansFamily,
-                              fontSize: 15,
-                              height: 1.45,
-                              color: Color(0xFF26385B),
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-                          TextField(
-                            controller: _noteController,
-                            maxLines: 3,
-                            decoration: InputDecoration(
-                              hintText: 'Optional reflection note...',
-                              hintStyle: const TextStyle(
-                                fontFamily: TourTypography.sansFamily,
-                                fontSize: 13.5,
-                                color: Color(0xFF8C99B0),
-                              ),
-                              filled: true,
-                              fillColor: const Color(0xFFF6F9FF),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(14),
-                                borderSide: const BorderSide(
-                                  color: Color(0xFFDCE5F4),
-                                ),
-                              ),
-                              enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(14),
-                                borderSide: const BorderSide(
-                                  color: Color(0xFFDCE5F4),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
+                      13 || 14 || 15 => _buildScenarioQuestionScreen(
+                        problem: problem,
+                        stepNumber: widget.stepNumber,
+                        idx: idx,
+                        session: session,
+                        useMale: useMale,
                       ),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-
-                  SizedBox(
-                    width: double.infinity,
-                    height: 54,
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: TourColors.heroNavy,
-                        foregroundColor: TourColors.white,
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(27),
-                        ),
+                      16 => _buildActionPlanScreen(
+                        problem: problem,
+                        idx: idx,
+                        session: session,
+                        useMale: useMale,
                       ),
-                      onPressed: () {
-                        final isMuted = ref.read(intakeMutedProvider);
-                        final audio = ref.read(exploreAudioProvider)
-                          ..setMuted(isMuted);
-                        audio.playForwardTone();
-
-                        if (isFinal) {
-                          ref
-                              .read(problemProgressMapProvider.notifier)
-                              .markCompleted(
-                                problemId: problem.id,
-                                totalDots: problem.totalDots,
-                              );
-                          context.go('/onboarding/screen-011/${problem.id}');
-                        } else {
-                          final nextStep = steps[idx + 1];
-                          context.go(
-                            '/onboarding/walkthrough/${problem.id}/$nextStep',
-                          );
-                        }
-                      },
-                      child: Text(
-                        isFinal ? 'Complete Screen021' : 'Continue',
-                        style: const TextStyle(
-                          fontFamily: TourTypography.sansFamily,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                        ),
+                      20 => _buildReviewPlanScreen(
+                        problem: problem,
+                        idx: idx,
+                        session: session,
+                        useMale: useMale,
                       ),
-                    ),
+                      _ => _buildFinalCheckInScreen(
+                        problem: problem,
+                        idx: idx,
+                        useMale: useMale,
+                      ),
+                    },
                   ),
                 ],
               ),
@@ -332,6 +234,1385 @@ class _WalkthroughStepScreenState extends ConsumerState<WalkthroughStepScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  /// Screen 012 — "What do you want?"
+  Widget _buildScreen012GoalSelection({
+    required Level4Problem problem,
+    required int idx,
+    required WalkthroughSessionState session,
+    required bool useMale,
+  }) {
+    final options = WalkthroughContentCatalog.goalOptionsFor(problem);
+    final selectedId = session.selectedGoalId;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'What do you want?',
+          style: TextStyle(
+            fontFamily: TourTypography.sansFamily,
+            fontSize: 24,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.4,
+            color: AppColors.nearBlackText,
+          ),
+        ),
+        const SizedBox(height: 12),
+
+        // Context prompt card with companion avatar
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: AppColors.white,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: const Color(0xFFDCE5F4)),
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.nearBlackText.withValues(alpha: 0.05),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              EmotionalAvatar(
+                emotion: selectedId != null
+                    ? AvatarEmotion.happy
+                    : AvatarEmotion.neutral,
+                useMale: useMale,
+                size: 58,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      problem.category.toUpperCase(),
+                      style: const TextStyle(
+                        fontFamily: TourTypography.sansFamily,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1.0,
+                        color: AppColors.lightBlue,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    const Text(
+                      'Choose the goal that matters most right now to tailor your 3 scenarios.',
+                      style: TextStyle(
+                        fontFamily: TourTypography.sansFamily,
+                        fontSize: 13.5,
+                        height: 1.35,
+                        color: AppColors.nearBlackText,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+
+        Expanded(
+          child: ListView.separated(
+            physics: const BouncingScrollPhysics(),
+            itemCount: options.length,
+            separatorBuilder: (_, _) => const SizedBox(height: 10),
+            itemBuilder: (context, i) {
+              final opt = options[i];
+              final isSelected = selectedId == opt.id;
+              return Semantics(
+                button: true,
+                selected: isSelected,
+                child: InkWell(
+                  onTap: () {
+                    final isMuted = ref.read(intakeMutedProvider);
+                    (ref.read(exploreAudioProvider)..setMuted(isMuted))
+                        .playSelectTick();
+                    ref
+                        .read(walkthroughSessionMapProvider.notifier)
+                        .selectGoal(problem.id, opt.id);
+                  },
+                  borderRadius: BorderRadius.circular(16),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 15,
+                      vertical: 13,
+                    ),
+                    decoration: BoxDecoration(
+                      color: isSelected
+                          ? const Color(0xFFE3F0FC)
+                          : AppColors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: isSelected
+                            ? AppColors.lightBlue
+                            : const Color(0xFFD2DCEB),
+                        width: isSelected ? 1.8 : 1.1,
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 22,
+                          height: 22,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: isSelected
+                                ? AppColors.darkBlue
+                                : Colors.transparent,
+                            border: Border.all(
+                              color: isSelected
+                                  ? AppColors.darkBlue
+                                  : const Color(0xFF9AA8C0),
+                              width: 1.8,
+                            ),
+                          ),
+                          child: isSelected
+                              ? const Center(
+                                  child: Icon(
+                                    Icons.circle,
+                                    size: 8,
+                                    color: AppColors.white,
+                                  ),
+                                )
+                              : null,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                opt.title,
+                                style: const TextStyle(
+                                  fontFamily: TourTypography.sansFamily,
+                                  fontSize: 15.2,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.nearBlackText,
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                opt.subtitle,
+                                style: const TextStyle(
+                                  fontFamily: TourTypography.sansFamily,
+                                  fontSize: 12.8,
+                                  height: 1.34,
+                                  color: AppColors.darkGreyText,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        const SizedBox(height: 12),
+
+        SizedBox(
+          width: double.infinity,
+          height: 52,
+          child: ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: selectedId != null
+                  ? AppColors.darkBlue
+                  : const Color(0xFFBFCADB),
+              foregroundColor: AppColors.white,
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(26),
+              ),
+            ),
+            onPressed: selectedId == null
+                ? null
+                : () {
+                    ref
+                        .read(walkthroughSessionMapProvider.notifier)
+                        .confirmGoal(problem.id);
+                    ref
+                        .read(problemProgressMapProvider.notifier)
+                        .recordStepVisited(
+                          problemId: problem.id,
+                          dotIndexCompleted: idx + 1,
+                          screenNumber: 12,
+                        );
+                    _navigateNextStep(problem, idx);
+                  },
+            child: const Text(
+              'Next',
+              style: TextStyle(
+                fontFamily: TourTypography.sansFamily,
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Screens 013, 014, 015 — "Question 1/2/3 of 3"
+  Widget _buildScenarioQuestionScreen({
+    required Level4Problem problem,
+    required int stepNumber,
+    required int idx,
+    required WalkthroughSessionState session,
+    required bool useMale,
+  }) {
+    final questions = WalkthroughContentCatalog.questionsFor(
+      problem,
+      session.selectedGoalId,
+    );
+    final qIndex = (stepNumber - 13).clamp(0, questions.length - 1);
+    final question = questions[qIndex];
+
+    final selectedOption = session.selectedOptionByStep[stepNumber];
+    final isChecked = session.checkedSteps.contains(stepNumber);
+    final isCorrect = isChecked && selectedOption == question.bestIndex;
+
+    final emotion = !isChecked
+        ? AvatarEmotion.neutral
+        : (isCorrect ? AvatarEmotion.happy : AvatarEmotion.sad);
+
+    const letters = ['A', 'B', 'C', 'D'];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Question ${question.questionIndex} of 3',
+          style: const TextStyle(
+            fontFamily: TourTypography.sansFamily,
+            fontSize: 24,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.4,
+            color: AppColors.nearBlackText,
+          ),
+        ),
+        const SizedBox(height: 12),
+
+        // Scenario card matching Screen 013 reference (Avatar + Situation + Mini Illustration)
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
+          decoration: BoxDecoration(
+            color: AppColors.white,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: !isChecked
+                  ? const Color(0xFFDDE5F3)
+                  : (isCorrect
+                        ? AppColors.lightBlue
+                        : AppColors.coralRed.withValues(alpha: 0.65)),
+              width: 1.5,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.nearBlackText.withValues(alpha: 0.06),
+                blurRadius: 14,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              EmotionalAvatar(
+                emotion: emotion,
+                useMale: useMale,
+                size: 60,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  question.situation,
+                  style: const TextStyle(
+                    fontFamily: TourTypography.sansFamily,
+                    fontSize: 13.8,
+                    fontWeight: FontWeight.w500,
+                    height: 1.32,
+                    color: AppColors.nearBlackText,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              ScenarioSceneIllustration(kind: question.sceneKind),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+
+        // Four single-select options A–D anchored in place, with downward feedback below
+        Expanded(
+          child: SingleChildScrollView(
+            physics: const BouncingScrollPhysics(),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = 0; i < question.options.length; i++) ...[
+                  _ScenarioOptionCard(
+                    letter: letters[i],
+                    text: question.options[i],
+                    isSelected: selectedOption == i,
+                    isChecked: isChecked,
+                    isBestAnswer: i == question.bestIndex,
+                    onTap: isChecked
+                        ? null
+                        : () {
+                            final isMuted = ref.read(intakeMutedProvider);
+                            final audio = ref.read(exploreAudioProvider)
+                              ..setMuted(isMuted);
+                            final pickedCorrect = i == question.bestIndex;
+                            if (pickedCorrect) {
+                              audio.playCheerChime();
+                              HapticFeedback.lightImpact();
+                            } else {
+                              audio.playWrongTone();
+                              HapticFeedback.selectionClick();
+                            }
+                            final notifier = ref.read(
+                              walkthroughSessionMapProvider.notifier,
+                            );
+                            notifier.selectAnswer(
+                              problemId: problem.id,
+                              stepNumber: stepNumber,
+                              optionIndex: i,
+                            );
+                            notifier.checkAnswer(
+                              problemId: problem.id,
+                              stepNumber: stepNumber,
+                            );
+                            ref
+                                .read(problemProgressMapProvider.notifier)
+                                .recordStepVisited(
+                                  problemId: problem.id,
+                                  dotIndexCompleted: idx + 1,
+                                  screenNumber: stepNumber,
+                                );
+                          },
+                  ),
+                  const SizedBox(height: 8),
+                ],
+                if (isChecked) ...[
+                  const SizedBox(height: 4),
+                  _PoppingReactionCard(
+                    stepKey: '${stepNumber}_$selectedOption',
+                    isCorrect: isCorrect,
+                    useMale: useMale,
+                    headline: isCorrect
+                        ? question.cheerMessage
+                        : 'Not quite — here is why',
+                    justification: question.justificationFor(selectedOption),
+                  ),
+                  const SizedBox(height: 4),
+                ],
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+
+        SizedBox(
+          width: double.infinity,
+          height: 52,
+          child: ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: isChecked
+                  ? AppColors.darkBlue
+                  : const Color(0xFFBFCADB),
+              foregroundColor: AppColors.white,
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(26),
+              ),
+            ),
+            onPressed: isChecked
+                ? () => _navigateNextStep(problem, idx)
+                : null,
+            child: const Text(
+              'Next',
+              style: TextStyle(
+                fontFamily: TourTypography.sansFamily,
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Screen 016 — Build Your Action Plan (styled after reference Screen)
+  Widget _buildActionPlanScreen({
+    required Level4Problem problem,
+    required int idx,
+    required WalkthroughSessionState session,
+    required bool useMale,
+  }) {
+    final date = session.actionDate ?? DateTime(2026, 12, 8);
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    final dateLabel = '${months[date.month - 1]} ${date.day}, ${date.year}';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Build Your Action Plan',
+          style: TextStyle(
+            fontFamily: TourTypography.sansFamily,
+            fontSize: 24,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.4,
+            color: AppColors.nearBlackText,
+          ),
+        ),
+        const SizedBox(height: 12),
+
+        Expanded(
+          child: SingleChildScrollView(
+            physics: const BouncingScrollPhysics(),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE1EDFD),
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                  child: Row(
+                    children: [
+                      EmotionalAvatar(
+                        emotion: AvatarEmotion.neutral,
+                        useMale: useMale,
+                        size: 56,
+                      ),
+                      const SizedBox(width: 12),
+                      const Expanded(
+                        child: Text(
+                          'Write it down, pick a time, and define success.',
+                          style: TextStyle(
+                            fontFamily: TourTypography.sansFamily,
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w600,
+                            height: 1.35,
+                            color: AppColors.nearBlackText,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+
+                const Text(
+                  'What will you do next?',
+                  style: TextStyle(
+                    fontFamily: TourTypography.sansFamily,
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.nearBlackText,
+                  ),
+                ),
+                const SizedBox(height: 7),
+                TextField(
+                  controller: _whatController,
+                  onChanged: (v) {
+                    if (_showWhatError && v.trim().isNotEmpty) {
+                      setState(() => _showWhatError = false);
+                    }
+                    ref
+                        .read(walkthroughSessionMapProvider.notifier)
+                        .updateActionPlan(
+                          problemId: problem.id,
+                          actionWhat: v,
+                        );
+                  },
+                  decoration: InputDecoration(
+                    hintText: 'e.g., Speak up once during our team meeting',
+                    hintStyle: const TextStyle(
+                      fontFamily: TourTypography.sansFamily,
+                      fontSize: 13.5,
+                      color: Color(0xFF7B879B),
+                    ),
+                    filled: true,
+                    fillColor: AppColors.white,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide(
+                        color: _showWhatError
+                            ? AppColors.coralRed
+                            : const Color(0xFFBFC8D8),
+                      ),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide(
+                        color: _showWhatError
+                            ? AppColors.coralRed
+                            : const Color(0xFFBFC8D8),
+                      ),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: const BorderSide(
+                        color: AppColors.darkBlue,
+                        width: 1.6,
+                      ),
+                    ),
+                  ),
+                ),
+                if (_showWhatError)
+                  const Padding(
+                    padding: EdgeInsets.only(top: 6),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        Text(
+                          'Please describe your next step',
+                          style: TextStyle(
+                            fontFamily: TourTypography.sansFamily,
+                            fontSize: 12,
+                            color: AppColors.coralRed,
+                          ),
+                        ),
+                        SizedBox(width: 5),
+                        Icon(
+                          Icons.error_rounded,
+                          size: 16,
+                          color: AppColors.coralRed,
+                        ),
+                      ],
+                    ),
+                  ),
+                const SizedBox(height: 15),
+
+                const Text(
+                  'When will you do it?',
+                  style: TextStyle(
+                    fontFamily: TourTypography.sansFamily,
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.nearBlackText,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: InkWell(
+                        onTap: () async {
+                          final picked = await showDatePicker(
+                            context: context,
+                            initialDate: date,
+                            firstDate: DateTime(2024),
+                            lastDate: DateTime(2030),
+                          );
+                          if (picked != null && mounted) {
+                            ref
+                                .read(walkthroughSessionMapProvider.notifier)
+                                .updateActionPlan(
+                                  problemId: problem.id,
+                                  actionDate: picked,
+                                );
+                          }
+                        },
+                        borderRadius: BorderRadius.circular(12),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 11,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.white,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: const Color(0xFFBFC8D8),
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  dateLabel,
+                                  style: const TextStyle(
+                                    fontFamily: TourTypography.sansFamily,
+                                    fontSize: 13.5,
+                                    color: AppColors.nearBlackText,
+                                  ),
+                                ),
+                              ),
+                              const Icon(
+                                Icons.calendar_today_outlined,
+                                size: 17,
+                                color: AppColors.darkBlue,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    InkWell(
+                      onTap: () async {
+                        final picked = await showTimePicker(
+                          context: context,
+                          initialTime: const TimeOfDay(hour: 15, minute: 0),
+                        );
+                        if (picked != null && mounted) {
+                          ref
+                              .read(walkthroughSessionMapProvider.notifier)
+                              .updateActionPlan(
+                                problemId: problem.id,
+                                actionTimeLabel: picked.format(context),
+                              );
+                        }
+                      },
+                      borderRadius: BorderRadius.circular(12),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 11,
+                          vertical: 11,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFEAF0FA),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: const Color(0xFFD0DBEE)),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.access_time_filled_rounded,
+                              size: 16,
+                              color: AppColors.darkBlue,
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              session.actionTimeLabel ?? 'Pick time',
+                              style: const TextStyle(
+                                fontFamily: TourTypography.sansFamily,
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w500,
+                                color: AppColors.nearBlackText,
+                              ),
+                            ),
+                            if (session.actionTimeLabel != null) ...[
+                              const SizedBox(width: 6),
+                              GestureDetector(
+                                onTap: () => ref
+                                    .read(
+                                      walkthroughSessionMapProvider.notifier,
+                                    )
+                                    .updateActionPlan(
+                                      problemId: problem.id,
+                                      clearActionTime: true,
+                                    ),
+                                child: const Icon(
+                                  Icons.cancel_rounded,
+                                  size: 16,
+                                  color: Color(0xFF9AA8C0),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 15),
+
+                const Text(
+                  "How will you know you've done it?",
+                  style: TextStyle(
+                    fontFamily: TourTypography.sansFamily,
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.nearBlackText,
+                  ),
+                ),
+                const SizedBox(height: 7),
+                TextField(
+                  controller: _successController,
+                  maxLines: 3,
+                  onChanged: (v) => ref
+                      .read(walkthroughSessionMapProvider.notifier)
+                      .updateActionPlan(
+                        problemId: problem.id,
+                        actionSuccess: v,
+                      ),
+                  decoration: InputDecoration(
+                    hintText:
+                        'e.g., I will have completed the first draft and sent it to my mentor.',
+                    hintStyle: const TextStyle(
+                      fontFamily: TourTypography.sansFamily,
+                      fontSize: 13.5,
+                      color: Color(0xFF7B879B),
+                    ),
+                    filled: true,
+                    fillColor: AppColors.white,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: const BorderSide(color: Color(0xFFBFC8D8)),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: const BorderSide(color: Color(0xFFBFC8D8)),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: const BorderSide(
+                        color: AppColors.darkBlue,
+                        width: 1.6,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+
+        SizedBox(
+          width: double.infinity,
+          height: 52,
+          child: ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.darkBlue,
+              foregroundColor: AppColors.white,
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(26),
+              ),
+            ),
+            onPressed: () {
+              if (_whatController.text.trim().isEmpty) {
+                setState(() => _showWhatError = true);
+                return;
+              }
+              _navigateNextStep(problem, idx);
+            },
+            child: const Text(
+              'Next',
+              style: TextStyle(
+                fontFamily: TourTypography.sansFamily,
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Screen 020 — Review Your Action Plan (styled after reference Screen)
+  Widget _buildReviewPlanScreen({
+    required Level4Problem problem,
+    required int idx,
+    required WalkthroughSessionState session,
+    required bool useMale,
+  }) {
+    final actionText = session.actionWhat.trim().isNotEmpty
+        ? session.actionWhat.trim()
+        : problem.takeaway;
+    final date = session.actionDate ?? DateTime(2026, 12, 8);
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    final timingText = session.actionTimeLabel != null
+        ? '${months[date.month - 1]} ${date.day}, ${date.year} at ${session.actionTimeLabel}'
+        : '${months[date.month - 1]} ${date.day}, ${date.year}';
+    final successText = session.actionSuccess.trim().isNotEmpty
+        ? session.actionSuccess.trim()
+        : 'Sharing one concrete step and logging how it felt afterward.';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Review Your\nAction Plan',
+          style: TextStyle(
+            fontFamily: TourTypography.sansFamily,
+            fontSize: 26,
+            fontWeight: FontWeight.w700,
+            height: 1.15,
+            letterSpacing: -0.4,
+            color: AppColors.nearBlackText,
+          ),
+        ),
+        const SizedBox(height: 12),
+
+        Row(
+          children: [
+            EmotionalAvatar(
+              emotion: AvatarEmotion.happy,
+              useMale: useMale,
+              size: 56,
+            ),
+            const SizedBox(width: 12),
+            const Expanded(
+              child: Text(
+                "Here is your customized plan!\nLet's make sure it looks perfect.",
+                style: TextStyle(
+                  fontFamily: TourTypography.sansFamily,
+                  fontSize: 14.5,
+                  height: 1.35,
+                  color: AppColors.nearBlackText,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+
+        Expanded(
+          child: SingleChildScrollView(
+            physics: const BouncingScrollPhysics(),
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: AppColors.white,
+                borderRadius: BorderRadius.circular(22),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.nearBlackText.withValues(alpha: 0.07),
+                    blurRadius: 18,
+                    offset: const Offset(0, 6),
+                  ),
+                ],
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _ReviewPlanRow(
+                    icon: Icons.mic_none_rounded,
+                    title: 'Action',
+                    body: actionText,
+                  ),
+                  const SizedBox(height: 16),
+                  _ReviewPlanRow(
+                    icon: Icons.calendar_month_rounded,
+                    title: 'Planned timing',
+                    body: timingText,
+                  ),
+                  const SizedBox(height: 16),
+                  _ReviewPlanRow(
+                    icon: Icons.workspace_premium_outlined,
+                    title: 'Success criterion',
+                    body: successText,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+
+        Row(
+          children: [
+            Expanded(
+              child: SizedBox(
+                height: 50,
+                child: OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.nearBlackText,
+                    side: const BorderSide(
+                      color: AppColors.darkBlue,
+                      width: 1.5,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(25),
+                    ),
+                  ),
+                  onPressed: () =>
+                      context.go('/onboarding/walkthrough/${problem.id}/16'),
+                  child: const Text(
+                    'Edit plan',
+                    style: TextStyle(
+                      fontFamily: TourTypography.sansFamily,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: SizedBox(
+                height: 50,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.nearBlackText,
+                    foregroundColor: AppColors.white,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(25),
+                    ),
+                  ),
+                  onPressed: () => _navigateNextStep(problem, idx),
+                  child: const Text(
+                    'Next',
+                    style: TextStyle(
+                      fontFamily: TourTypography.sansFamily,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  /// Screen 021 — Final Check-in & Complete
+  Widget _buildFinalCheckInScreen({
+    required Level4Problem problem,
+    required int idx,
+    required bool useMale,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'You Are Ready!',
+          style: TextStyle(
+            fontFamily: TourTypography.sansFamily,
+            fontSize: 25,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.4,
+            color: AppColors.nearBlackText,
+          ),
+        ),
+        const SizedBox(height: 14),
+
+        Expanded(
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: AppColors.white,
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: const Color(0xFFDCE5F4)),
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.nearBlackText.withValues(alpha: 0.06),
+                  blurRadius: 16,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                EmotionalAvatar(
+                  emotion: AvatarEmotion.happy,
+                  useMale: useMale,
+                  size: 86,
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  problem.statement,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontFamily: TourTypography.sansFamily,
+                    fontSize: 17.5,
+                    fontWeight: FontWeight.w700,
+                    height: 1.3,
+                    color: AppColors.nearBlackText,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  problem.takeaway,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontFamily: TourTypography.sansFamily,
+                    fontSize: 14,
+                    height: 1.42,
+                    color: AppColors.darkGreyText,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+
+        SizedBox(
+          width: double.infinity,
+          height: 52,
+          child: ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.darkBlue,
+              foregroundColor: AppColors.white,
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(26),
+              ),
+            ),
+            onPressed: () => _navigateNextStep(problem, idx),
+            child: const Text(
+              'Complete Screen021',
+              style: TextStyle(
+                fontFamily: TourTypography.sansFamily,
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ScenarioOptionCard extends StatelessWidget {
+  const _ScenarioOptionCard({
+    required this.letter,
+    required this.text,
+    required this.isSelected,
+    required this.isChecked,
+    required this.isBestAnswer,
+    required this.onTap,
+  });
+
+  final String letter;
+  final String text;
+  final bool isSelected;
+  final bool isChecked;
+  final bool isBestAnswer;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    Color bg = AppColors.white;
+    Color border = const Color(0xFFC9D3E3);
+    double borderWidth = 1.2;
+
+    if (!isChecked) {
+      if (isSelected) {
+        bg = const Color(0xFFE3F1FC);
+        border = AppColors.lightBlue;
+        borderWidth = 1.8;
+      }
+    } else {
+      if (isBestAnswer) {
+        bg = const Color(0xFFE3F1FC);
+        border = AppColors.darkBlue;
+        borderWidth = 2.0;
+      } else if (isSelected) {
+        bg = AppColors.coralRed.withValues(alpha: 0.08);
+        border = AppColors.coralRed;
+        borderWidth = 1.8;
+      }
+    }
+
+    Widget? trailing;
+    if (!isChecked && isSelected) {
+      trailing = Container(
+        width: 24,
+        height: 24,
+        decoration: const BoxDecoration(
+          shape: BoxShape.circle,
+          color: AppColors.lightBlue,
+        ),
+        child: const Icon(Icons.check_rounded, size: 15, color: AppColors.white),
+      );
+    } else if (isChecked && isBestAnswer) {
+      trailing = Container(
+        width: 24,
+        height: 24,
+        decoration: const BoxDecoration(
+          shape: BoxShape.circle,
+          color: AppColors.darkBlue,
+        ),
+        child: const Icon(Icons.check_rounded, size: 15, color: AppColors.white),
+      );
+    } else if (isChecked && isSelected && !isBestAnswer) {
+      trailing = Container(
+        width: 24,
+        height: 24,
+        decoration: const BoxDecoration(
+          shape: BoxShape.circle,
+          color: AppColors.coralRed,
+        ),
+        child: const Icon(Icons.close_rounded, size: 15, color: AppColors.white),
+      );
+    }
+
+    return Semantics(
+      button: onTap != null,
+      selected: isSelected,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
+          decoration: BoxDecoration(
+            color: bg,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: border, width: borderWidth),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text.rich(
+                  TextSpan(
+                    style: const TextStyle(
+                      fontFamily: TourTypography.sansFamily,
+                      fontSize: 14.2,
+                      height: 1.28,
+                      color: AppColors.nearBlackText,
+                    ),
+                    children: [
+                      TextSpan(
+                        text: '$letter. ',
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      TextSpan(
+                        text: text,
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              if (isChecked && (isBestAnswer || isSelected)) ...[
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: isBestAnswer
+                        ? AppColors.darkBlue
+                        : AppColors.coralRed,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    isBestAnswer
+                        ? (isSelected ? 'Best · Yours' : 'Best answer')
+                        : 'Your choice',
+                    style: const TextStyle(
+                      fontFamily: TourTypography.sansFamily,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.white,
+                    ),
+                  ),
+                ),
+              ],
+              if (trailing != null) ...[const SizedBox(width: 8), trailing],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PoppingReactionCard extends StatelessWidget {
+  const _PoppingReactionCard({
+    required this.stepKey,
+    required this.isCorrect,
+    required this.useMale,
+    required this.headline,
+    required this.justification,
+  });
+
+  final String stepKey;
+  final bool isCorrect;
+  final bool useMale;
+  final String headline;
+  final String justification;
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      key: ValueKey<String>(stepKey),
+      tween: Tween(begin: 0.78, end: 1.0),
+      duration: const Duration(milliseconds: 420),
+      curve: Curves.elasticOut,
+      builder: (context, scale, child) {
+        return Opacity(
+          opacity: ((scale - 0.78) / 0.22).clamp(0.0, 1.0),
+          child: Transform.scale(scale: scale, child: child),
+        );
+      },
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(13),
+        decoration: BoxDecoration(
+          color: isCorrect
+              ? const Color(0xFFE3F1FC)
+              : AppColors.coralRed.withValues(alpha: 0.09),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: isCorrect
+                ? AppColors.lightBlue
+                : AppColors.coralRed.withValues(alpha: 0.70),
+            width: 1.4,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: (isCorrect ? AppColors.lightBlue : AppColors.coralRed)
+                  .withValues(alpha: 0.14),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            EmotionalAvatar(
+              emotion: isCorrect ? AvatarEmotion.happy : AvatarEmotion.sad,
+              useMale: useMale,
+              size: 52,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    headline,
+                    style: TextStyle(
+                      fontFamily: TourTypography.sansFamily,
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      color: isCorrect
+                          ? AppColors.darkBlue
+                          : AppColors.coralRed,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    justification,
+                    style: const TextStyle(
+                      fontFamily: TourTypography.sansFamily,
+                      fontSize: 12.5,
+                      height: 1.36,
+                      color: AppColors.nearBlackText,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ReviewPlanRow extends StatelessWidget {
+  const _ReviewPlanRow({
+    required this.icon,
+    required this.title,
+    required this.body,
+  });
+
+  final IconData icon;
+  final String title;
+  final String body;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 42,
+          height: 42,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: AppColors.coralRed.withValues(alpha: 0.16),
+          ),
+          child: Icon(icon, size: 21, color: AppColors.coralRed),
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(
+                  fontFamily: TourTypography.sansFamily,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.nearBlackText,
+                ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                body,
+                style: const TextStyle(
+                  fontFamily: TourTypography.sansFamily,
+                  fontSize: 14,
+                  height: 1.38,
+                  color: AppColors.nearBlackText,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

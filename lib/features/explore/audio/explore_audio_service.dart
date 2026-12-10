@@ -6,14 +6,30 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Synthesizes audio cues for Screens 010–024 (`playForwardTone` on tile/Next
-/// navigation and a distinct celebratory `playCompletionChime` when a problem
-/// finishes and its tile turns grey).
+/// navigation, `playSelectTick` on radio/option selection, `playCheerChime` on
+/// correct scenario answers, `playWrongTone` on incorrect answers, and
+/// `playCompletionChime` when a problem finishes and its tile turns grey).
 class ExploreAudioService {
   ExploreAudioService() {
     _forwardWav = _synthNotesWav(
       notesHz: const [523.25, 659.25],
       noteDurationSec: 0.055,
       amplitude: 0.18,
+    );
+    _selectWav = _synthNotesWav(
+      notesHz: const [587.33],
+      noteDurationSec: 0.038,
+      amplitude: 0.14,
+    );
+    _cheerWav = _synthNotesWav(
+      notesHz: const [523.25, 659.25, 783.99, 1046.50],
+      noteDurationSec: 0.068,
+      amplitude: 0.22,
+    );
+    _wrongWav = _synthNotesWav(
+      notesHz: const [349.23, 293.66],
+      noteDurationSec: 0.095,
+      amplitude: 0.17,
     );
     _completionWav = _synthNotesWav(
       notesHz: const [587.33, 739.99, 880.0, 1174.66],
@@ -23,6 +39,9 @@ class ExploreAudioService {
   }
 
   late final Uint8List _forwardWav;
+  late final Uint8List _selectWav;
+  late final Uint8List _cheerWav;
+  late final Uint8List _wrongWav;
   late final Uint8List _completionWav;
 
   final AudioPlayer _player = AudioPlayer();
@@ -44,6 +63,12 @@ class ExploreAudioService {
   }
 
   Future<void> playForwardTone() => _playBytes(_forwardWav);
+
+  Future<void> playSelectTick() => _playBytes(_selectWav);
+
+  Future<void> playCheerChime() => _playBytes(_cheerWav);
+
+  Future<void> playWrongTone() => _playBytes(_wrongWav);
 
   Future<void> playCompletionChime() => _playBytes(_completionWav);
 

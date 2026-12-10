@@ -1,4 +1,7 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Visual art style mapped to each Level 4 problem tile and Screen 011 hero.
 enum ProblemArtStyle {
@@ -25,6 +28,7 @@ class Level4Problem {
     required this.durationLabel,
     required this.baseLikes,
     required this.artStyle,
+    this.topicIcon = Icons.lightbulb_outline_rounded,
     this.hasScreen012 = true,
   });
 
@@ -35,11 +39,12 @@ class Level4Problem {
   final String durationLabel;
   final int baseLikes;
   final ProblemArtStyle artStyle;
+  final IconData topicIcon;
   final bool hasScreen012;
 
   List<int> get stepNumbers => hasScreen012
-      ? const [12, 13, 15, 17, 19, 20, 21]
-      : const [13, 15, 17, 19, 20, 21];
+      ? const [12, 13, 14, 15, 16, 20, 21]
+      : const [13, 14, 15, 16, 20, 21];
 
   int get totalDots => stepNumbers.length;
 }
@@ -83,6 +88,7 @@ abstract final class ProblemCatalog {
       durationLabel: '5 min',
       baseLikes: 248,
       artStyle: ProblemArtStyle.signpostDesk,
+      topicIcon: Icons.explore_rounded,
       hasScreen012: true,
     ),
     Level4Problem(
@@ -93,6 +99,7 @@ abstract final class ProblemCatalog {
       durationLabel: '4 min',
       baseLikes: 312,
       artStyle: ProblemArtStyle.calmBreathing,
+      topicIcon: Icons.spa_rounded,
       hasScreen012: false,
     ),
     Level4Problem(
@@ -103,6 +110,7 @@ abstract final class ProblemCatalog {
       durationLabel: '6 min',
       baseLikes: 419,
       artStyle: ProblemArtStyle.teamCommunication,
+      topicIcon: Icons.forum_rounded,
       hasScreen012: true,
     ),
     Level4Problem(
@@ -113,6 +121,7 @@ abstract final class ProblemCatalog {
       durationLabel: '5 min',
       baseLikes: 504,
       artStyle: ProblemArtStyle.confidenceGrowth,
+      topicIcon: Icons.trending_up_rounded,
       hasScreen012: true,
     ),
     Level4Problem(
@@ -123,6 +132,7 @@ abstract final class ProblemCatalog {
       durationLabel: '4 min',
       baseLikes: 187,
       artStyle: ProblemArtStyle.timeManagement,
+      topicIcon: Icons.event_note_rounded,
       hasScreen012: false,
     ),
     Level4Problem(
@@ -134,16 +144,18 @@ abstract final class ProblemCatalog {
       durationLabel: '7 min',
       baseLikes: 362,
       artStyle: ProblemArtStyle.interviewPrep,
+      topicIcon: Icons.record_voice_over_rounded,
       hasScreen012: true,
     ),
     Level4Problem(
       id: 'l4_improve_focus',
       category: 'Skills & Habits',
       statement: 'I would like to improve my focus.',
-      takeaway: 'Reduce context switching with 25-minute single-task sprints and clean stopping cues.',
+      takeaway: 'Reduce context switching with single-task sprints and clean stopping cues.',
       durationLabel: '4 min',
       baseLikes: 291,
       artStyle: ProblemArtStyle.deepFocus,
+      topicIcon: Icons.center_focus_strong_rounded,
       hasScreen012: false,
     ),
     Level4Problem(
@@ -151,10 +163,11 @@ abstract final class ProblemCatalog {
       category: 'Skills & Habits',
       statement:
           'I would like to build useful habits and maintain them consistently.',
-      takeaway: 'Anchor one tiny two-minute habit onto an existing daily routine to keep streaks alive.',
+      takeaway: 'Anchor one tiny habit onto an existing daily routine to keep streaks alive.',
       durationLabel: '5 min',
       baseLikes: 336,
       artStyle: ProblemArtStyle.habitTracker,
+      topicIcon: Icons.checklist_rounded,
       hasScreen012: true,
     ),
     Level4Problem(
@@ -165,6 +178,7 @@ abstract final class ProblemCatalog {
       durationLabel: '5 min',
       baseLikes: 445,
       artStyle: ProblemArtStyle.teamCommunication,
+      topicIcon: Icons.campaign_rounded,
       hasScreen012: true,
     ),
     Level4Problem(
@@ -175,6 +189,7 @@ abstract final class ProblemCatalog {
       durationLabel: '6 min',
       baseLikes: 215,
       artStyle: ProblemArtStyle.feedbackTalk,
+      topicIcon: Icons.rate_review_rounded,
       hasScreen012: true,
     ),
     Level4Problem(
@@ -185,6 +200,7 @@ abstract final class ProblemCatalog {
       durationLabel: '4 min',
       baseLikes: 378,
       artStyle: ProblemArtStyle.boundariesShield,
+      topicIcon: Icons.shield_rounded,
       hasScreen012: false,
     ),
     Level4Problem(
@@ -196,6 +212,7 @@ abstract final class ProblemCatalog {
       durationLabel: '5 min',
       baseLikes: 488,
       artStyle: ProblemArtStyle.confidenceGrowth,
+      topicIcon: Icons.auto_awesome_rounded,
       hasScreen012: true,
     ),
     Level4Problem(
@@ -206,6 +223,7 @@ abstract final class ProblemCatalog {
       durationLabel: '6 min',
       baseLikes: 267,
       artStyle: ProblemArtStyle.signpostDesk,
+      topicIcon: Icons.workspace_premium_rounded,
       hasScreen012: true,
     ),
     Level4Problem(
@@ -216,16 +234,18 @@ abstract final class ProblemCatalog {
       durationLabel: '6 min',
       baseLikes: 194,
       artStyle: ProblemArtStyle.teamCommunication,
+      topicIcon: Icons.handshake_rounded,
       hasScreen012: true,
     ),
     Level4Problem(
       id: 'l4_overthinking_decisions',
       category: 'Personal & Emotional',
       statement: 'I overthink important career choices and delay taking the first step.',
-      takeaway: 'Run a small reversible 7-day experiment whenever perfection stalls movement.',
+      takeaway: 'Run a small reversible experiment whenever perfection stalls movement.',
       durationLabel: '5 min',
       baseLikes: 329,
       artStyle: ProblemArtStyle.calmBreathing,
+      topicIcon: Icons.psychology_rounded,
       hasScreen012: false,
     ),
     Level4Problem(
@@ -236,6 +256,7 @@ abstract final class ProblemCatalog {
       durationLabel: '5 min',
       baseLikes: 274,
       artStyle: ProblemArtStyle.interviewPrep,
+      topicIcon: Icons.co_present_rounded,
       hasScreen012: true,
     ),
     Level4Problem(
@@ -243,10 +264,11 @@ abstract final class ProblemCatalog {
       category: 'Skills & Habits',
       statement: 'I keep postponing complex tasks until deadlines create unnecessary stress.',
       takeaway:
-          'Break ambiguous deliverables into one 10-minute ugly first draft.',
+          'Break ambiguous deliverables into one small ugly first draft.',
       durationLabel: '4 min',
       baseLikes: 356,
       artStyle: ProblemArtStyle.habitTracker,
+      topicIcon: Icons.rocket_launch_rounded,
       hasScreen012: false,
     ),
     Level4Problem(
@@ -254,10 +276,11 @@ abstract final class ProblemCatalog {
       category: 'Career Direction',
       statement: 'I am stepping into a new team or role and want a confident first 30 days.',
       takeaway:
-          'Listen to 5 key partners early and pick one high-trust quick win.',
+          'Listen to key partners early and pick one high-trust quick win.',
       durationLabel: '6 min',
       baseLikes: 209,
       artStyle: ProblemArtStyle.signpostDesk,
+      topicIcon: Icons.route_rounded,
       hasScreen012: true,
     ),
     Level4Problem(
@@ -268,16 +291,18 @@ abstract final class ProblemCatalog {
       durationLabel: '4 min',
       baseLikes: 281,
       artStyle: ProblemArtStyle.feedbackTalk,
+      topicIcon: Icons.balance_rounded,
       hasScreen012: false,
     ),
     Level4Problem(
       id: 'l4_deep_work_noise',
       category: 'Skills & Habits',
       statement: 'Constant notifications and chat messages break my concentration throughout the day.',
-      takeaway: 'Batch message checks to top-of-hour windows so deep thinking stays uninterrupted.',
+      takeaway: 'Batch message checks so deep thinking stays uninterrupted.',
       durationLabel: '5 min',
       baseLikes: 317,
       artStyle: ProblemArtStyle.deepFocus,
+      topicIcon: Icons.notifications_off_rounded,
       hasScreen012: true,
     ),
     Level4Problem(
@@ -288,6 +313,7 @@ abstract final class ProblemCatalog {
       durationLabel: '5 min',
       baseLikes: 173,
       artStyle: ProblemArtStyle.timeManagement,
+      topicIcon: Icons.diversity_3_rounded,
       hasScreen012: true,
     ),
     Level4Problem(
@@ -298,16 +324,18 @@ abstract final class ProblemCatalog {
       durationLabel: '4 min',
       baseLikes: 242,
       artStyle: ProblemArtStyle.interviewPrep,
+      topicIcon: Icons.hub_rounded,
       hasScreen012: false,
     ),
     Level4Problem(
       id: 'l4_work_life_switch',
       category: 'Personal & Emotional',
       statement: 'I struggle to switch off mentally after work and feel drained the next morning.',
-      takeaway: 'Close each day with a 3-minute shutdown list to park tomorrow’s loose ends.',
+      takeaway: 'Close each day with a brief shutdown list to park tomorrow’s loose ends.',
       durationLabel: '4 min',
       baseLikes: 398,
       artStyle: ProblemArtStyle.boundariesShield,
+      topicIcon: Icons.nights_stay_rounded,
       hasScreen012: false,
     ),
     Level4Problem(
@@ -318,41 +346,48 @@ abstract final class ProblemCatalog {
       durationLabel: '6 min',
       baseLikes: 311,
       artStyle: ProblemArtStyle.confidenceGrowth,
+      topicIcon: Icons.gavel_rounded,
       hasScreen012: true,
     ),
   ];
 
-  static const List<({String category, String prefix, ProblemArtStyle style})>
+  static const List<({String category, String prefix, ProblemArtStyle style, IconData icon})>
   _infiniteTemplates = [
     (
       category: 'Career Direction',
       prefix: 'I want practical clarity on navigating',
       style: ProblemArtStyle.signpostDesk,
+      icon: Icons.explore_rounded,
     ),
     (
       category: 'Personal & Emotional',
       prefix: 'I want a steadier way to stay calm during',
       style: ProblemArtStyle.calmBreathing,
+      icon: Icons.spa_rounded,
     ),
     (
       category: 'Skills & Habits',
       prefix: 'I want to build a sharper daily habit for',
       style: ProblemArtStyle.habitTracker,
+      icon: Icons.checklist_rounded,
     ),
     (
       category: 'Personal Growth',
       prefix: 'I want to grow stronger confidence around',
       style: ProblemArtStyle.confidenceGrowth,
+      icon: Icons.trending_up_rounded,
     ),
     (
       category: 'Leadership & Influence',
       prefix: 'I want to influence decisions more clearly during',
       style: ProblemArtStyle.teamCommunication,
+      icon: Icons.forum_rounded,
     ),
     (
       category: 'Skills & Habits',
       prefix: 'I want to protect deep focus while handling',
       style: ProblemArtStyle.deepFocus,
+      icon: Icons.center_focus_strong_rounded,
     ),
   ];
 
@@ -398,6 +433,7 @@ abstract final class ProblemCatalog {
       durationLabel: '${4 + (index % 3)} min',
       baseLikes: 120 + ((index * 37) % 290),
       artStyle: tpl.style,
+      topicIcon: tpl.icon,
       hasScreen012: index.isEven,
     );
   }
@@ -519,6 +555,167 @@ class ExploreScrollOffsetNotifier extends Notifier<double> {
 
   void save(double offset) => state = offset;
 }
+
+/// Persisted interactive choices & reveal state for a problem's walkthrough
+/// across Screens 012–021 so navigating Back to Screen 011 retains state.
+class WalkthroughSessionState {
+  const WalkthroughSessionState({
+    this.selectedGoalId,
+    this.goalConfirmed = false,
+    this.selectedOptionByStep = const <int, int>{},
+    this.checkedSteps = const <int>{},
+    this.actionWhat = '',
+    this.actionDate,
+    this.actionTimeLabel = '3:00 PM',
+    this.actionSuccess = '',
+  });
+
+  final String? selectedGoalId;
+  final bool goalConfirmed;
+  final Map<int, int> selectedOptionByStep;
+  final Set<int> checkedSteps;
+  final String actionWhat;
+  final DateTime? actionDate;
+  final String? actionTimeLabel;
+  final String actionSuccess;
+
+  WalkthroughSessionState copyWith({
+    String? selectedGoalId,
+    bool? goalConfirmed,
+    Map<int, int>? selectedOptionByStep,
+    Set<int>? checkedSteps,
+    String? actionWhat,
+    DateTime? actionDate,
+    bool clearActionDate = false,
+    String? actionTimeLabel,
+    bool clearActionTime = false,
+    String? actionSuccess,
+  }) {
+    return WalkthroughSessionState(
+      selectedGoalId: selectedGoalId ?? this.selectedGoalId,
+      goalConfirmed: goalConfirmed ?? this.goalConfirmed,
+      selectedOptionByStep: selectedOptionByStep ?? this.selectedOptionByStep,
+      checkedSteps: checkedSteps ?? this.checkedSteps,
+      actionWhat: actionWhat ?? this.actionWhat,
+      actionDate: clearActionDate ? null : (actionDate ?? this.actionDate),
+      actionTimeLabel: clearActionTime
+          ? null
+          : (actionTimeLabel ?? this.actionTimeLabel),
+      actionSuccess: actionSuccess ?? this.actionSuccess,
+    );
+  }
+}
+
+class WalkthroughSessionMapNotifier
+    extends Notifier<Map<String, WalkthroughSessionState>> {
+  @override
+  Map<String, WalkthroughSessionState> build() =>
+      <String, WalkthroughSessionState>{};
+
+  void selectGoal(String problemId, String goalId) {
+    final current = state[problemId] ?? const WalkthroughSessionState();
+    final goalChanged = current.selectedGoalId != goalId;
+    state = {
+      ...state,
+      problemId: current.copyWith(
+        selectedGoalId: goalId,
+        // Changing path resets question progress for the new path.
+        selectedOptionByStep: goalChanged
+            ? const <int, int>{}
+            : current.selectedOptionByStep,
+        checkedSteps: goalChanged ? const <int>{} : current.checkedSteps,
+      ),
+    };
+  }
+
+  void confirmGoal(String problemId) {
+    final current = state[problemId] ?? const WalkthroughSessionState();
+    state = {
+      ...state,
+      problemId: current.copyWith(goalConfirmed: true),
+    };
+  }
+
+  void selectAnswer({
+    required String problemId,
+    required int stepNumber,
+    required int optionIndex,
+  }) {
+    final current = state[problemId] ?? const WalkthroughSessionState();
+    if (current.checkedSteps.contains(stepNumber)) return;
+    state = {
+      ...state,
+      problemId: current.copyWith(
+        selectedOptionByStep: {
+          ...current.selectedOptionByStep,
+          stepNumber: optionIndex,
+        },
+      ),
+    };
+  }
+
+  void checkAnswer({
+    required String problemId,
+    required int stepNumber,
+  }) {
+    final current = state[problemId] ?? const WalkthroughSessionState();
+    if (!current.selectedOptionByStep.containsKey(stepNumber)) return;
+    state = {
+      ...state,
+      problemId: current.copyWith(
+        checkedSteps: {...current.checkedSteps, stepNumber},
+      ),
+    };
+  }
+
+  void updateActionPlan({
+    required String problemId,
+    String? actionWhat,
+    DateTime? actionDate,
+    bool clearActionDate = false,
+    String? actionTimeLabel,
+    bool clearActionTime = false,
+    String? actionSuccess,
+  }) {
+    final current = state[problemId] ?? const WalkthroughSessionState();
+    state = {
+      ...state,
+      problemId: current.copyWith(
+        actionWhat: actionWhat,
+        actionDate: actionDate,
+        clearActionDate: clearActionDate,
+        actionTimeLabel: actionTimeLabel,
+        clearActionTime: clearActionTime,
+        actionSuccess: actionSuccess,
+      ),
+    };
+  }
+
+  void resetSession(String problemId) {
+    if (!state.containsKey(problemId)) return;
+    final next = Map<String, WalkthroughSessionState>.from(state)
+      ..remove(problemId);
+    state = next;
+  }
+}
+
+/// Randomly selects either the female or male ConfiCircle avatar once per user
+/// session and keeps that single avatar consistent across all walkthrough steps.
+class UserAvatarGenderNotifier extends Notifier<bool> {
+  @override
+  bool build() => math.Random().nextBool();
+}
+
+final userIsMaleAvatarProvider =
+    NotifierProvider<UserAvatarGenderNotifier, bool>(
+      UserAvatarGenderNotifier.new,
+    );
+
+final walkthroughSessionMapProvider =
+    NotifierProvider<
+      WalkthroughSessionMapNotifier,
+      Map<String, WalkthroughSessionState>
+    >(WalkthroughSessionMapNotifier.new);
 
 final isLoggedInProvider = NotifierProvider<IsLoggedInNotifier, bool>(
   IsLoggedInNotifier.new,

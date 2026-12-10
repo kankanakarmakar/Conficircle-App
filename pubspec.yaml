@@ -19,7 +19,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 version: 1.0.0+1
 
 environment:
-  sdk: ^3.14.0
+  sdk: ^3.13.0
 
 # Dependencies specify other packages that your package needs in order to work.
 # To automatically upgrade your package dependencies to the latest versions
@@ -63,7 +63,11 @@ flutter:
 
   assets:
     - assets/images/avatars/avatar_female.png
+    - assets/images/avatars/avatar_female_happy.png
+    - assets/images/avatars/avatar_female_sad.png
     - assets/images/avatars/avatar_male.png
+    - assets/images/avatars/avatar_male_happy.png
+    - assets/images/avatars/avatar_male_sad.png
     - assets/images/illustrations/quick_tour_2_scene.png
     - assets/images/logo/compass_logo_4k.svg
     - assets/images/logo/conficircle_logo_transparent.svg

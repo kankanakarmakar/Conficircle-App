@@ -98,9 +98,15 @@ class Screen002Hero extends StatelessWidget {
                         ),
                       ],
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.topCenter,
+                      child: SizedBox(
+                        width: 226,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
                         // Dark speech bubble with mini portrait avatar
                         Opacity(
                           opacity: bubbleP.clamp(0.0, 1.0),
@@ -188,7 +194,9 @@ class Screen002Hero extends StatelessWidget {
                             ],
                           ),
                         ),
-                      ],
+                          ],
+                        ),
+                      ),
                     ),
                   ),
                 ],

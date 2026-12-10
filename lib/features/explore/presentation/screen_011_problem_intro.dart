@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,6 +9,7 @@ import '../../onboarding/intake/data/intake_state.dart';
 import '../audio/explore_audio_service.dart';
 import '../data/explore_models.dart';
 import '../widgets/problem_illustration.dart';
+import '../widgets/walkthrough_chrome.dart';
 
 /// Screen 011 — Problem Introduction.
 ///
@@ -97,91 +99,16 @@ class _Screen011ProblemIntroState extends ConsumerState<Screen011ProblemIntro> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Top bar: Back + Progress dots + synced Like toggle
-                  Row(
-                    children: [
-                      Semantics(
-                        button: true,
-                        label: 'Back',
-                        child: InkWell(
-                          onTap: _handleBack,
-                          borderRadius: BorderRadius.circular(20),
-                          child: const SizedBox(
-                            width: 40,
-                            height: 40,
-                            child: Align(
-                              alignment: Alignment.centerLeft,
-                              child: Icon(
-                                Icons.arrow_back_rounded,
-                                size: 24,
-                                color: _brandBlue,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      _WalkthroughDots(
-                        totalDots: problem.totalDots,
-                        completedDots: completedDots,
-                      ),
-                      const Spacer(),
-                      Semantics(
-                        button: true,
-                        selected: isLiked,
-                        label: isLiked ? 'Unlike problem' : 'Like problem',
-                        child: InkWell(
-                          onTap: () => ref
-                              .read(likedProblemIdsProvider.notifier)
-                              .toggle(problem.id),
-                          borderRadius: BorderRadius.circular(999),
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 160),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 11,
-                              vertical: 6,
-                            ),
-                            decoration: BoxDecoration(
-                              color: isLiked
-                                  ? TourColors.coral.withValues(alpha: 0.12)
-                                  : TourColors.white,
-                              borderRadius: BorderRadius.circular(999),
-                              border: Border.all(
-                                color: isLiked
-                                    ? TourColors.coral
-                                    : const Color(0xFFD7E0F0),
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  isLiked
-                                      ? Icons.favorite_rounded
-                                      : Icons.favorite_border_rounded,
-                                  size: 16,
-                                  color: isLiked
-                                      ? TourColors.coral
-                                      : const Color(0xFF566B92),
-                                ),
-                                const SizedBox(width: 5),
-                                Text(
-                                  '$likeCount',
-                                  style: TextStyle(
-                                    fontFamily: TourTypography.sansFamily,
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w600,
-                                    color: isLiked
-                                        ? TourColors.coral
-                                        : const Color(0xFF283B63),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
+                  // Top bar: Back + Progress dots + read-only popping Like counter
+                  WalkthroughTopBar(
+                    onBack: _handleBack,
+                    totalDots: problem.totalDots,
+                    completedDots: completedDots,
+                    activeDotIndex: allDotsComplete ? null : completedDots,
+                    isLiked: isLiked,
+                    likeCount: likeCount,
+                    showLikeCounter: true,
+                    onToggleLike: null,
                   ),
                   const SizedBox(height: 12),
 
@@ -227,45 +154,23 @@ class _Screen011ProblemIntroState extends ConsumerState<Screen011ProblemIntro> {
                                           999,
                                         ),
                                       ),
-                                      child: Text(
-                                        problem.category,
-                                        style: const TextStyle(
-                                          fontFamily: TourTypography.sansFamily,
-                                          fontSize: 11.5,
-                                          fontWeight: FontWeight.w600,
-                                          color: _brandBlue,
-                                        ),
-                                      ),
-                                    ),
-                                    const Spacer(),
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 10,
-                                        vertical: 4,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFFF4F7FC),
-                                        borderRadius: BorderRadius.circular(
-                                          999,
-                                        ),
-                                      ),
                                       child: Row(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
-                                          const Icon(
-                                            Icons.schedule_rounded,
-                                            size: 13,
-                                            color: Color(0xFF4D6084),
+                                          Icon(
+                                            problem.topicIcon,
+                                            size: 13.5,
+                                            color: _brandBlue,
                                           ),
-                                          const SizedBox(width: 4),
+                                          const SizedBox(width: 5),
                                           Text(
-                                            problem.durationLabel,
+                                            problem.category,
                                             style: const TextStyle(
                                               fontFamily:
                                                   TourTypography.sansFamily,
                                               fontSize: 11.5,
                                               fontWeight: FontWeight.w600,
-                                              color: Color(0xFF4D6084),
+                                              color: _brandBlue,
                                             ),
                                           ),
                                         ],
@@ -360,59 +265,88 @@ class _Screen011ProblemIntroState extends ConsumerState<Screen011ProblemIntro> {
                   ),
                   const SizedBox(height: 12),
 
-                  // Bottom Next button with immediate press scale feedback
-                  Semantics(
-                    button: true,
-                    label: 'Next',
-                    child: AnimatedScale(
-                      scale: _nextPressed ? 0.96 : 1.0,
-                      duration: const Duration(milliseconds: 90),
-                      child: Listener(
-                        onPointerDown: (_) =>
-                            setState(() => _nextPressed = true),
-                        onPointerUp: (_) =>
-                            setState(() => _nextPressed = false),
-                        onPointerCancel: (_) =>
-                            setState(() => _nextPressed = false),
-                        child: SizedBox(
-                          width: double.infinity,
-                          height: 54,
-                          child: ElevatedButton(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: TourColors.heroNavy,
-                              foregroundColor: TourColors.white,
-                              elevation: 0,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(27),
-                              ),
-                            ),
-                            onPressed: () => _handleNext(problem, progress),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Text(
-                                  allDotsComplete
-                                      ? 'Finish & Return'
-                                      : (completedDots > 0
-                                            ? 'Continue'
-                                            : 'Next'),
-                                  style: const TextStyle(
-                                    fontFamily: TourTypography.sansFamily,
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w600,
+                  // Bottom action row: dedicated Like button on exact left, separated from Next/Continue
+                  Row(
+                    children: [
+                      InteractiveLikeButton(
+                        isLiked: isLiked,
+                        onTap: () {
+                          final isMuted = ref.read(intakeMutedProvider);
+                          (ref.read(exploreAudioProvider)..setMuted(isMuted))
+                              .playSelectTick();
+                          HapticFeedback.lightImpact();
+                          ref
+                              .read(likedProblemIdsProvider.notifier)
+                              .toggle(problem.id);
+                        },
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Semantics(
+                          button: true,
+                          label: 'Next',
+                          child: AnimatedScale(
+                            scale: _nextPressed ? 0.96 : 1.0,
+                            duration: const Duration(milliseconds: 90),
+                            child: Listener(
+                              onPointerDown: (_) =>
+                                  setState(() => _nextPressed = true),
+                              onPointerUp: (_) =>
+                                  setState(() => _nextPressed = false),
+                              onPointerCancel: (_) =>
+                                  setState(() => _nextPressed = false),
+                              child: SizedBox(
+                                width: double.infinity,
+                                height: 54,
+                                child: ElevatedButton(
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: TourColors.heroNavy,
+                                    foregroundColor: TourColors.white,
+                                    elevation: 0,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 14,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(27),
+                                    ),
+                                  ),
+                                  onPressed: () =>
+                                      _handleNext(problem, progress),
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                          allDotsComplete
+                                              ? 'Finish & Return'
+                                              : (completedDots > 0
+                                                    ? 'Continue'
+                                                    : 'Next'),
+                                          style: const TextStyle(
+                                            fontFamily:
+                                                TourTypography.sansFamily,
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        const Icon(
+                                          Icons.arrow_forward_rounded,
+                                          size: 19,
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ),
-                                const SizedBox(width: 8),
-                                const Icon(
-                                  Icons.arrow_forward_rounded,
-                                  size: 19,
-                                ),
-                              ],
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
+                    ],
                   ),
                 ],
               ),
@@ -420,44 +354,6 @@ class _Screen011ProblemIntroState extends ConsumerState<Screen011ProblemIntro> {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _WalkthroughDots extends StatelessWidget {
-  const _WalkthroughDots({
-    required this.totalDots,
-    required this.completedDots,
-  });
-
-  final int totalDots;
-  final int completedDots;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: List.generate(totalDots, (i) {
-        final filled = i < completedDots;
-        return Padding(
-          padding: const EdgeInsets.only(right: 5),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 220),
-            width: filled ? 11 : 9,
-            height: filled ? 11 : 9,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: filled ? const Color(0xFF214296) : Colors.transparent,
-              border: Border.all(
-                color: filled
-                    ? const Color(0xFF214296)
-                    : const Color(0xFF9AA8C0),
-                width: 1.6,
-              ),
-            ),
-          ),
-        );
-      }),
     );
   }
 }

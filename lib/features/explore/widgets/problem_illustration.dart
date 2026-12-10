@@ -42,9 +42,18 @@ class ProblemIllustration extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final child = CustomPaint(
-      size: Size.infinite,
-      painter: _ProblemScenePainter(style: style),
+    final child = ClipRect(
+      child: FittedBox(
+        fit: BoxFit.contain,
+        child: SizedBox(
+          width: 150,
+          height: 96,
+          child: CustomPaint(
+            size: const Size(150, 96),
+            painter: _ProblemScenePainter(style: style),
+          ),
+        ),
+      ),
     );
     if (!desaturated) return child;
     return ColorFiltered(colorFilter: _greyMatrix, child: child);

@@ -503,13 +503,24 @@ class _TourShellState extends State<TourShell> with TickerProviderStateMixin {
                               ),
                             ),
                           ),
-                          const SizedBox(height: 16),
-                          TourEyebrowChip(label: spec.eyebrow),
-                          const SizedBox(height: 14),
-                          Text(spec.title, style: TourTypography.title),
+                          const SizedBox(height: 12),
+                          Expanded(
+                            child: SingleChildScrollView(
+                              physics: const BouncingScrollPhysics(),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  TourEyebrowChip(label: spec.eyebrow),
+                                  const SizedBox(height: 10),
+                                  Text(spec.title, style: TourTypography.title),
+                                  const SizedBox(height: 8),
+                                  Text(spec.body, style: TourTypography.body),
+                                ],
+                              ),
+                            ),
+                          ),
                           const SizedBox(height: 10),
-                          Text(spec.body, style: TourTypography.body),
-                          const Spacer(),
                           Row(
                             crossAxisAlignment: CrossAxisAlignment.center,
                             children: [
@@ -561,27 +572,39 @@ class _DestinationBottomSheet extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            const Spacer(),
-            TourEyebrowChip(label: spec.eyebrow),
-            const SizedBox(height: 14),
-            Text(
-              spec.title,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontFamily: TourTypography.sansFamily,
-                fontSize: 28,
-                fontWeight: FontWeight.w700,
-                color: TourColors.inkNavy,
-                height: 1.15,
+            Expanded(
+              child: Center(
+                child: SingleChildScrollView(
+                  physics: const BouncingScrollPhysics(),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      TourEyebrowChip(label: spec.eyebrow),
+                      const SizedBox(height: 12),
+                      Text(
+                        spec.title,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontFamily: TourTypography.sansFamily,
+                          fontSize: 28,
+                          fontWeight: FontWeight.w700,
+                          color: TourColors.inkNavy,
+                          height: 1.15,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        spec.body,
+                        textAlign: TextAlign.center,
+                        style: TourTypography.body,
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
-            const SizedBox(height: 10),
-            Text(
-              spec.body,
-              textAlign: TextAlign.center,
-              style: TourTypography.body,
-            ),
-            const Spacer(flex: 2),
+            const SizedBox(height: 12),
             Semantics(
               button: true,
               label: 'Start Exploring',
