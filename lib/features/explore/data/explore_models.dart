@@ -43,10 +43,27 @@ class Level4Problem {
   final bool hasScreen012;
 
   List<int> get stepNumbers => hasScreen012
-      ? const [12, 13, 14, 15, 16, 20, 21]
-      : const [13, 14, 15, 16, 20, 21];
+      ? const [12, 13, 14, 15, 16, 19, 20, 21]
+      : const [13, 14, 15, 16, 19, 20, 21];
 
-  int get totalDots => stepNumbers.length;
+  int get totalDots => hasScreen012 ? 7 : 6;
+
+  /// Maps walkthrough route step numbers 1-by-1 onto the 6 or 7 progress dots.
+  /// Screens 012..020 step across dots `0..totalDots-1` sequentially; Screen 021
+  /// returns `totalDots` so all dots appear completed dark blue.
+  int dotIndexForStep(int stepNumber) {
+    final base = switch (stepNumber) {
+      12 => 0,
+      13 => 1,
+      14 => 2,
+      15 => 3,
+      16 || 17 || 18 => 4,
+      19 => 5,
+      20 => 6,
+      _ => 7,
+    };
+    return hasScreen012 ? base : math.max(0, base - 1);
+  }
 }
 
 /// Per-problem walkthrough tracking state across Screen 010, Screen 011, and 012–021.
@@ -263,8 +280,7 @@ abstract final class ProblemCatalog {
       id: 'l4_procrastination_loop',
       category: 'Skills & Habits',
       statement: 'I keep postponing complex tasks until deadlines create unnecessary stress.',
-      takeaway:
-          'Break ambiguous deliverables into one small ugly first draft.',
+      takeaway: 'Break ambiguous deliverables into one small ugly first draft.',
       durationLabel: '4 min',
       baseLikes: 356,
       artStyle: ProblemArtStyle.habitTracker,
@@ -351,7 +367,9 @@ abstract final class ProblemCatalog {
     ),
   ];
 
-  static const List<({String category, String prefix, ProblemArtStyle style, IconData icon})>
+  static const List<
+    ({String category, String prefix, ProblemArtStyle style, IconData icon})
+  >
   _infiniteTemplates = [
     (
       category: 'Career Direction',
@@ -630,10 +648,7 @@ class WalkthroughSessionMapNotifier
 
   void confirmGoal(String problemId) {
     final current = state[problemId] ?? const WalkthroughSessionState();
-    state = {
-      ...state,
-      problemId: current.copyWith(goalConfirmed: true),
-    };
+    state = {...state, problemId: current.copyWith(goalConfirmed: true)};
   }
 
   void selectAnswer({
@@ -654,10 +669,7 @@ class WalkthroughSessionMapNotifier
     };
   }
 
-  void checkAnswer({
-    required String problemId,
-    required int stepNumber,
-  }) {
+  void checkAnswer({required String problemId, required int stepNumber}) {
     final current = state[problemId] ?? const WalkthroughSessionState();
     if (!current.selectedOptionByStep.containsKey(stepNumber)) return;
     state = {
@@ -741,7 +753,21 @@ final exploreCatalogCountProvider =
       ExploreCatalogCountNotifier.new,
     );
 
+class ToolsScrollOffsetNotifier extends Notifier<Map<String, double>> {
+  @override
+  Map<String, double> build() => <String, double>{};
+
+  void save(String problemId, double offset) {
+    state = {...state, problemId: offset};
+  }
+}
+
 final exploreScrollOffsetProvider =
     NotifierProvider<ExploreScrollOffsetNotifier, double>(
       ExploreScrollOffsetNotifier.new,
+    );
+
+final toolsScrollOffsetProvider =
+    NotifierProvider<ToolsScrollOffsetNotifier, Map<String, double>>(
+      ToolsScrollOffsetNotifier.new,
     );

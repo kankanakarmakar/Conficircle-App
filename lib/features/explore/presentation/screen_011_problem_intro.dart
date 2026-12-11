@@ -104,7 +104,12 @@ class _Screen011ProblemIntroState extends ConsumerState<Screen011ProblemIntro> {
                     onBack: _handleBack,
                     totalDots: problem.totalDots,
                     completedDots: completedDots,
-                    activeDotIndex: allDotsComplete ? null : completedDots,
+                    activeDotIndex:
+                        (completedDots == 0 &&
+                                progress?.lastScreenNumber == null) ||
+                            allDotsComplete
+                        ? null
+                        : completedDots,
                     isLiked: isLiked,
                     likeCount: likeCount,
                     showLikeCounter: true,
@@ -272,8 +277,9 @@ class _Screen011ProblemIntroState extends ConsumerState<Screen011ProblemIntro> {
                         isLiked: isLiked,
                         onTap: () {
                           final isMuted = ref.read(intakeMutedProvider);
-                          (ref.read(exploreAudioProvider)..setMuted(isMuted))
-                              .playSelectTick();
+                          (ref.read(
+                            exploreAudioProvider,
+                          )..setMuted(isMuted)).playSelectTick();
                           HapticFeedback.lightImpact();
                           ref
                               .read(likedProblemIdsProvider.notifier)

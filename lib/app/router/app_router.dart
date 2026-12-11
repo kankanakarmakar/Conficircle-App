@@ -7,6 +7,8 @@ import '../../core/constants/durations.dart';
 import '../../core/widgets/phone_viewport_shell.dart';
 import '../../features/explore/presentation/screen_010_explore_home.dart';
 import '../../features/explore/presentation/screen_011_problem_intro.dart';
+import '../../features/explore/presentation/screen_017_tool_detail.dart';
+import '../../features/explore/presentation/screen_018_video_detail.dart';
 import '../../features/explore/presentation/screen_022_contribute.dart';
 import '../../features/explore/presentation/screen_024_login_prompt.dart';
 import '../../features/explore/presentation/walkthrough_step_screen.dart';
@@ -138,6 +140,34 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               return _slideTransitionPage(
                 key: state.pageKey,
                 child: WalkthroughStepScreen(problemId: id, stepNumber: step),
+              );
+            },
+          ),
+          GoRoute(
+            path: '/onboarding/screen-017/:problemId/:toolId',
+            name: 'screen017',
+            pageBuilder: (context, state) {
+              final pid =
+                  state.pathParameters['problemId'] ?? 'l4_career_clarity';
+              final tid =
+                  state.pathParameters['toolId'] ?? 'tool_headline_builder';
+              return _slideTransitionPage(
+                key: state.pageKey,
+                child: Screen017ToolDetail(problemId: pid, toolId: tid),
+              );
+            },
+          ),
+          GoRoute(
+            path: '/onboarding/screen-018/:problemId/:videoId',
+            name: 'screen018',
+            pageBuilder: (context, state) {
+              final pid =
+                  state.pathParameters['problemId'] ?? 'l4_career_clarity';
+              final vid =
+                  state.pathParameters['videoId'] ?? 'vid_standup_formula';
+              return _slideTransitionPage(
+                key: state.pageKey,
+                child: Screen018VideoDetail(problemId: pid, videoId: vid),
               );
             },
           ),

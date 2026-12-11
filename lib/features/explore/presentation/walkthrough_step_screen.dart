@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/constants/assets.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/tour_tokens.dart';
 import '../../../core/widgets/phone_viewport_shell.dart';
@@ -10,6 +11,7 @@ import '../../onboarding/intake/data/intake_state.dart';
 import '../audio/explore_audio_service.dart';
 import '../data/explore_models.dart';
 import '../data/walkthrough_content.dart';
+import '../widgets/answer_reaction_popup.dart';
 import '../widgets/emotional_avatar.dart';
 import '../widgets/walkthrough_chrome.dart';
 
@@ -36,19 +38,62 @@ class WalkthroughStepScreen extends ConsumerStatefulWidget {
       _WalkthroughStepScreenState();
 }
 
+class _AnswerPopupData {
+  const _AnswerPopupData({
+    required this.reactionKey,
+    required this.isCorrect,
+    required this.headline,
+    required this.justification,
+    required this.primaryActionLabel,
+  });
+
+  final String reactionKey;
+  final bool isCorrect;
+  final String headline;
+  final String justification;
+  final String primaryActionLabel;
+}
+
 class _WalkthroughStepScreenState extends ConsumerState<WalkthroughStepScreen> {
   final TextEditingController _whatController = TextEditingController();
   final TextEditingController _successController = TextEditingController();
+  late ScrollController _toolsScrollController;
   bool _showWhatError = false;
+  _AnswerPopupData? _activeReactionPopup;
 
   static const Color _bgTop = Color(0xFFF1F6FC);
   static const Color _bgBottom = Color(0xFFE7EFFA);
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    for (final path in const [
+      AppAssets.avatarFemaleHappy,
+      AppAssets.avatarFemaleSad,
+      AppAssets.avatarMaleHappy,
+      AppAssets.avatarMaleSad,
+    ]) {
+      precacheImage(ResizeImage(AssetImage(path), width: 420), context);
+    }
+  }
+
+  @override
   void initState() {
     super.initState();
+    final savedToolsOffset =
+        ref.read(toolsScrollOffsetProvider)[widget.problemId] ?? 0.0;
+    _toolsScrollController = ScrollController(
+      initialScrollOffset: savedToolsOffset,
+    )..addListener(_onToolsScroll);
     _syncControllersFromSession();
     WidgetsBinding.instance.addPostFrameCallback((_) => _recordVisit());
+  }
+
+  void _onToolsScroll() {
+    if (!_toolsScrollController.hasClients || widget.stepNumber != 16) return;
+    ref
+        .read(toolsScrollOffsetProvider.notifier)
+        .save(widget.problemId, _toolsScrollController.offset);
   }
 
   @override
@@ -57,6 +102,17 @@ class _WalkthroughStepScreenState extends ConsumerState<WalkthroughStepScreen> {
     if (oldWidget.stepNumber != widget.stepNumber ||
         oldWidget.problemId != widget.problemId) {
       _showWhatError = false;
+      _activeReactionPopup = null;
+      if (oldWidget.problemId != widget.problemId) {
+        _toolsScrollController
+          ..removeListener(_onToolsScroll)
+          ..dispose();
+        final savedOffset =
+            ref.read(toolsScrollOffsetProvider)[widget.problemId] ?? 0.0;
+        _toolsScrollController = ScrollController(
+          initialScrollOffset: savedOffset,
+        )..addListener(_onToolsScroll);
+      }
       _syncControllersFromSession();
       WidgetsBinding.instance.addPostFrameCallback((_) => _recordVisit());
     }
@@ -77,26 +133,26 @@ class _WalkthroughStepScreenState extends ConsumerState<WalkthroughStepScreen> {
   void _recordVisit() {
     if (!mounted) return;
     final problem = ProblemCatalog.findById(widget.problemId);
-    final steps = problem.stepNumbers;
-    final idx = steps.indexOf(widget.stepNumber);
-    if (idx >= 0) {
-      // For Screen 012–015, dots are completed upon confirming choice / checking answer;
-      // visiting steps 16+ marks progress up to that dot.
-      final completedDots = widget.stepNumber <= 15 ? idx : idx + 1;
-      ref
-          .read(problemProgressMapProvider.notifier)
-          .recordStepVisited(
-            problemId: problem.id,
-            dotIndexCompleted: completedDots,
-            screenNumber: widget.stepNumber,
-          );
-    }
+    final dotIdx = problem.dotIndexForStep(widget.stepNumber);
+    // For Screens 012–016, the active step dot turns completed only when the
+    // user confirms/checks/continues; steps 019+ advance progress immediately.
+    final completedDots = widget.stepNumber <= 16 ? dotIdx : dotIdx + 1;
+    ref
+        .read(problemProgressMapProvider.notifier)
+        .recordStepVisited(
+          problemId: problem.id,
+          dotIndexCompleted: completedDots,
+          screenNumber: widget.stepNumber,
+        );
   }
 
   @override
   void dispose() {
     _whatController.dispose();
     _successController.dispose();
+    _toolsScrollController
+      ..removeListener(_onToolsScroll)
+      ..dispose();
     super.dispose();
   }
 
@@ -109,10 +165,7 @@ class _WalkthroughStepScreenState extends ConsumerState<WalkthroughStepScreen> {
     if (currentIndex >= steps.length - 1) {
       ref
           .read(problemProgressMapProvider.notifier)
-          .markCompleted(
-            problemId: problem.id,
-            totalDots: problem.totalDots,
-          );
+          .markCompleted(problemId: problem.id, totalDots: problem.totalDots);
       context.go('/onboarding/screen-011/${problem.id}');
     } else {
       final nextStep = steps[currentIndex + 1];
@@ -120,49 +173,24 @@ class _WalkthroughStepScreenState extends ConsumerState<WalkthroughStepScreen> {
     }
   }
 
-  int _computedCompletedDots({
-    required Level4Problem problem,
-    required int currentIdx,
-    required WalkthroughSessionState session,
-    required ProblemProgress? progress,
-  }) {
-    var dots = progress?.highestDotCompleted ?? 0;
-    if (widget.stepNumber == 12 && session.goalConfirmed && dots < 1) {
-      dots = 1;
-    }
-    if (widget.stepNumber >= 13 &&
-        widget.stepNumber <= 15 &&
-        session.checkedSteps.contains(widget.stepNumber) &&
-        dots < currentIdx + 1) {
-      dots = currentIdx + 1;
-    }
-    if (widget.stepNumber >= 16 && dots < currentIdx) {
-      dots = currentIdx;
-    }
-    return dots.clamp(0, problem.totalDots);
-  }
-
   @override
   Widget build(BuildContext context) {
     final problem = ProblemCatalog.findById(widget.problemId);
     final steps = problem.stepNumbers;
     final idx = steps.indexOf(widget.stepNumber).clamp(0, steps.length - 1);
+    final dotIdx = problem.dotIndexForStep(widget.stepNumber);
+    final isPastAllDots = dotIdx >= problem.totalDots;
 
     final session =
         ref.watch(walkthroughSessionMapProvider)[problem.id] ??
         const WalkthroughSessionState();
-    final progress = ref.watch(problemProgressMapProvider)[problem.id];
     final likedIds = ref.watch(likedProblemIdsProvider);
     final isLiked = likedIds.contains(problem.id);
     final likeCount = problem.baseLikes + (isLiked ? 1 : 0);
     final useMale = ref.watch(userIsMaleAvatarProvider);
 
-    final completedDots = _computedCompletedDots(
-      problem: problem,
-      currentIdx: idx,
-      session: session,
-      progress: progress,
-    );
+    final completedDots = dotIdx.clamp(0, problem.totalDots);
+    final int? activeDotIndex = isPastAllDots ? null : dotIdx;
 
     return PhoneViewportShell(
       child: Scaffold(
@@ -174,63 +202,93 @@ class _WalkthroughStepScreenState extends ConsumerState<WalkthroughStepScreen> {
               colors: [_bgTop, _bgBottom],
             ),
           ),
-          child: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  WalkthroughTopBar(
-                    backLabel: 'Back to Problem Introduction',
-                    onBack: () =>
-                        context.go('/onboarding/screen-011/${problem.id}'),
-                    totalDots: steps.length,
-                    completedDots: completedDots,
-                    activeDotIndex: idx,
-                    isLiked: isLiked,
-                    likeCount: likeCount,
-                    showLikeCounter: true,
-                    onToggleLike: null,
-                  ),
-                  const SizedBox(height: 12),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      WalkthroughTopBar(
+                        backLabel: 'Back to Problem Introduction',
+                        onBack: () =>
+                            context.go('/onboarding/screen-011/${problem.id}'),
+                        totalDots: problem.totalDots,
+                        completedDots: completedDots,
+                        activeDotIndex: activeDotIndex,
+                        isLiked: isLiked,
+                        likeCount: likeCount,
+                        showLikeCounter: true,
+                        onToggleLike: () => ref
+                            .read(likedProblemIdsProvider.notifier)
+                            .toggle(problem.id),
+                      ),
+                      const SizedBox(height: 12),
 
-                  Expanded(
-                    child: switch (widget.stepNumber) {
-                      12 => _buildScreen012GoalSelection(
-                        problem: problem,
-                        idx: idx,
-                        session: session,
-                        useMale: useMale,
+                      Expanded(
+                        child: switch (widget.stepNumber) {
+                          12 => _buildScreen012GoalSelection(
+                            problem: problem,
+                            idx: idx,
+                            session: session,
+                            useMale: useMale,
+                          ),
+                          13 || 14 || 15 => _buildScenarioQuestionScreen(
+                            problem: problem,
+                            stepNumber: widget.stepNumber,
+                            idx: idx,
+                            session: session,
+                            useMale: useMale,
+                          ),
+                          16 => _buildScreen016ToolsAndVideos(
+                            problem: problem,
+                            idx: idx,
+                            session: session,
+                          ),
+                          19 => _buildActionPlanScreen(
+                            problem: problem,
+                            idx: idx,
+                            session: session,
+                            useMale: useMale,
+                          ),
+                          20 => _buildReviewPlanScreen(
+                            problem: problem,
+                            idx: idx,
+                            session: session,
+                            useMale: useMale,
+                          ),
+                          _ => _buildFinalCheckInScreen(
+                            problem: problem,
+                            idx: idx,
+                            useMale: useMale,
+                          ),
+                        },
                       ),
-                      13 || 14 || 15 => _buildScenarioQuestionScreen(
-                        problem: problem,
-                        stepNumber: widget.stepNumber,
-                        idx: idx,
-                        session: session,
-                        useMale: useMale,
-                      ),
-                      16 => _buildActionPlanScreen(
-                        problem: problem,
-                        idx: idx,
-                        session: session,
-                        useMale: useMale,
-                      ),
-                      20 => _buildReviewPlanScreen(
-                        problem: problem,
-                        idx: idx,
-                        session: session,
-                        useMale: useMale,
-                      ),
-                      _ => _buildFinalCheckInScreen(
-                        problem: problem,
-                        idx: idx,
-                        useMale: useMale,
-                      ),
-                    },
+                    ],
                   ),
-                ],
+                ),
               ),
-            ),
+              if (_activeReactionPopup != null)
+                Positioned.fill(
+                  child: AnswerReactionPopup(
+                    reactionKey: _activeReactionPopup!.reactionKey,
+                    isCorrect: _activeReactionPopup!.isCorrect,
+                    useMale: useMale,
+                    headline: _activeReactionPopup!.headline,
+                    justification: _activeReactionPopup!.justification,
+                    primaryActionLabel:
+                        _activeReactionPopup!.primaryActionLabel,
+                    onPrimaryAction: () {
+                      setState(() => _activeReactionPopup = null);
+                      _navigateNextStep(problem, idx);
+                    },
+                    onReviewOptions: () =>
+                        setState(() => _activeReactionPopup = null),
+                  ),
+                ),
+            ],
           ),
         ),
       ),
@@ -334,8 +392,9 @@ class _WalkthroughStepScreenState extends ConsumerState<WalkthroughStepScreen> {
                 child: InkWell(
                   onTap: () {
                     final isMuted = ref.read(intakeMutedProvider);
-                    (ref.read(exploreAudioProvider)..setMuted(isMuted))
-                        .playSelectTick();
+                    (ref.read(
+                      exploreAudioProvider,
+                    )..setMuted(isMuted)).playSelectTick();
                     ref
                         .read(walkthroughSessionMapProvider.notifier)
                         .selectGoal(problem.id, opt.id);
@@ -531,11 +590,7 @@ class _WalkthroughStepScreenState extends ConsumerState<WalkthroughStepScreen> {
           ),
           child: Row(
             children: [
-              EmotionalAvatar(
-                emotion: emotion,
-                useMale: useMale,
-                size: 60,
-              ),
+              EmotionalAvatar(emotion: emotion, useMale: useMale, size: 60),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
@@ -600,9 +655,23 @@ class _WalkthroughStepScreenState extends ConsumerState<WalkthroughStepScreen> {
                                 .read(problemProgressMapProvider.notifier)
                                 .recordStepVisited(
                                   problemId: problem.id,
-                                  dotIndexCompleted: idx + 1,
+                                  dotIndexCompleted:
+                                      problem.dotIndexForStep(stepNumber) + 1,
                                   screenNumber: stepNumber,
                                 );
+                            setState(() {
+                              _activeReactionPopup = _AnswerPopupData(
+                                reactionKey: '${problem.id}_${stepNumber}_$i',
+                                isCorrect: pickedCorrect,
+                                headline: pickedCorrect
+                                    ? question.cheerMessage
+                                    : 'Not quite — here is why',
+                                justification: question.justificationFor(i),
+                                primaryActionLabel: question.questionIndex < 3
+                                    ? 'Next Question'
+                                    : 'Tools & Videos',
+                              );
+                            });
                           },
                   ),
                   const SizedBox(height: 8),
@@ -640,9 +709,7 @@ class _WalkthroughStepScreenState extends ConsumerState<WalkthroughStepScreen> {
                 borderRadius: BorderRadius.circular(26),
               ),
             ),
-            onPressed: isChecked
-                ? () => _navigateNextStep(problem, idx)
-                : null,
+            onPressed: isChecked ? () => _navigateNextStep(problem, idx) : null,
             child: const Text(
               'Next',
               style: TextStyle(
@@ -657,7 +724,348 @@ class _WalkthroughStepScreenState extends ConsumerState<WalkthroughStepScreen> {
     );
   }
 
-  /// Screen 016 — Build Your Action Plan (styled after reference Screen)
+  /// Screen 016 — Tools & Videos (practical tools + curated YouTube Shorts)
+  Widget _buildScreen016ToolsAndVideos({
+    required Level4Problem problem,
+    required int idx,
+    required WalkthroughSessionState session,
+  }) {
+    final bundle = WalkthroughContentCatalog.resourcesFor(
+      problem,
+      session.selectedGoalId,
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Tools & Videos',
+          style: TextStyle(
+            fontFamily: TourTypography.sansFamily,
+            fontSize: 24,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.4,
+            color: AppColors.nearBlackText,
+          ),
+        ),
+        const SizedBox(height: 6),
+        const Text(
+          'Explore optional tools and short clips linked to this topic, or jump straight to your action plan.',
+          style: TextStyle(
+            fontFamily: TourTypography.sansFamily,
+            fontSize: 13.8,
+            height: 1.38,
+            color: AppColors.darkGreyText,
+          ),
+        ),
+        const SizedBox(height: 14),
+
+        Expanded(
+          child: SingleChildScrollView(
+            key: PageStorageKey<String>('tools_videos_${problem.id}'),
+            controller: _toolsScrollController,
+            physics: const BouncingScrollPhysics(),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'PRACTICAL TOOLS',
+                  style: TextStyle(
+                    fontFamily: TourTypography.sansFamily,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.1,
+                    color: AppColors.darkBlue,
+                  ),
+                ),
+                const SizedBox(height: 9),
+                for (final tool in bundle.tools) ...[
+                  _PressableResourceTile(
+                    onTap: () {
+                      final isMuted = ref.read(intakeMutedProvider);
+                      (ref.read(
+                        exploreAudioProvider,
+                      )..setMuted(isMuted)).playForwardTone();
+                      context.push(
+                        '/onboarding/screen-017/${problem.id}/${tool.id}',
+                      );
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: AppColors.white,
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: const Color(0xFFDCE5F4)),
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppColors.nearBlackText.withValues(
+                              alpha: 0.05,
+                            ),
+                            blurRadius: 12,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 46,
+                            height: 46,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFE7EFFC),
+                              borderRadius: BorderRadius.circular(13),
+                            ),
+                            child: Icon(
+                              tool.icon,
+                              size: 22,
+                              color: AppColors.darkBlue,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        tool.title,
+                                        style: const TextStyle(
+                                          fontFamily: TourTypography.sansFamily,
+                                          fontSize: 14.8,
+                                          fontWeight: FontWeight.w700,
+                                          color: AppColors.nearBlackText,
+                                        ),
+                                      ),
+                                    ),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 3,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFEEF3FB),
+                                        borderRadius: BorderRadius.circular(
+                                          999,
+                                        ),
+                                      ),
+                                      child: Text(
+                                        tool.durationLabel,
+                                        style: const TextStyle(
+                                          fontFamily: TourTypography.sansFamily,
+                                          fontSize: 10.5,
+                                          fontWeight: FontWeight.w600,
+                                          color: AppColors.darkBlue,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  tool.helpsWith,
+                                  style: const TextStyle(
+                                    fontFamily: TourTypography.sansFamily,
+                                    fontSize: 12.8,
+                                    height: 1.36,
+                                    color: AppColors.darkGreyText,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          const Icon(
+                            Icons.chevron_right_rounded,
+                            size: 20,
+                            color: Color(0xFF7B8BA8),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                ],
+                const SizedBox(height: 8),
+
+                const Text(
+                  'CURATED YOUTUBE SHORTS',
+                  style: TextStyle(
+                    fontFamily: TourTypography.sansFamily,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.1,
+                    color: AppColors.coralRed,
+                  ),
+                ),
+                const SizedBox(height: 9),
+                for (final video in bundle.videos) ...[
+                  _PressableResourceTile(
+                    onTap: () {
+                      final isMuted = ref.read(intakeMutedProvider);
+                      (ref.read(
+                        exploreAudioProvider,
+                      )..setMuted(isMuted)).playForwardTone();
+                      context.push(
+                        '/onboarding/screen-018/${problem.id}/${video.id}',
+                      );
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: AppColors.white,
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: const Color(0xFFDCE5F4)),
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppColors.nearBlackText.withValues(
+                              alpha: 0.05,
+                            ),
+                            blurRadius: 12,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 56,
+                            height: 76,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(12),
+                              gradient: LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: [AppColors.darkBlue, video.accentColor],
+                              ),
+                            ),
+                            child: Stack(
+                              alignment: Alignment.center,
+                              children: [
+                                Container(
+                                  width: 28,
+                                  height: 28,
+                                  decoration: BoxDecoration(
+                                    color: AppColors.white.withValues(
+                                      alpha: 0.90,
+                                    ),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: const Icon(
+                                    Icons.play_arrow_rounded,
+                                    size: 18,
+                                    color: AppColors.nearBlackText,
+                                  ),
+                                ),
+                                Positioned(
+                                  bottom: 5,
+                                  child: Text(
+                                    '0:${video.durationSeconds.toString().padLeft(2, '0')}',
+                                    style: const TextStyle(
+                                      fontFamily: TourTypography.sansFamily,
+                                      fontSize: 9.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.white,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  video.creator.toUpperCase(),
+                                  style: const TextStyle(
+                                    fontFamily: TourTypography.sansFamily,
+                                    fontSize: 9.8,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: 0.8,
+                                    color: AppColors.coralRed,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  video.title,
+                                  style: const TextStyle(
+                                    fontFamily: TourTypography.sansFamily,
+                                    fontSize: 14.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.nearBlackText,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  video.helpsWith,
+                                  style: const TextStyle(
+                                    fontFamily: TourTypography.sansFamily,
+                                    fontSize: 12.6,
+                                    height: 1.35,
+                                    color: AppColors.darkGreyText,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          const Icon(
+                            Icons.chevron_right_rounded,
+                            size: 20,
+                            color: Color(0xFF7B8BA8),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                ],
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+
+        SizedBox(
+          width: double.infinity,
+          height: 52,
+          child: ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.darkBlue,
+              foregroundColor: AppColors.white,
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(26),
+              ),
+            ),
+            onPressed: () {
+              ref
+                  .read(problemProgressMapProvider.notifier)
+                  .recordStepVisited(
+                    problemId: problem.id,
+                    dotIndexCompleted: problem.dotIndexForStep(16) + 1,
+                    screenNumber: 16,
+                  );
+              _navigateNextStep(problem, idx);
+            },
+            child: const Text(
+              'Next',
+              style: TextStyle(
+                fontFamily: TourTypography.sansFamily,
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Screen 019 — Build Your Action Plan (styled after reference Screen)
   Widget _buildActionPlanScreen({
     required Level4Problem problem,
     required int idx,
@@ -752,10 +1160,7 @@ class _WalkthroughStepScreenState extends ConsumerState<WalkthroughStepScreen> {
                     }
                     ref
                         .read(walkthroughSessionMapProvider.notifier)
-                        .updateActionPlan(
-                          problemId: problem.id,
-                          actionWhat: v,
-                        );
+                        .updateActionPlan(problemId: problem.id, actionWhat: v);
                   },
                   decoration: InputDecoration(
                     hintText: 'e.g., Speak up once during our team meeting',
@@ -859,9 +1264,7 @@ class _WalkthroughStepScreenState extends ConsumerState<WalkthroughStepScreen> {
                           decoration: BoxDecoration(
                             color: AppColors.white,
                             borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                              color: const Color(0xFFBFC8D8),
-                            ),
+                            border: Border.all(color: const Color(0xFFBFC8D8)),
                           ),
                           child: Row(
                             children: [
@@ -976,8 +1379,7 @@ class _WalkthroughStepScreenState extends ConsumerState<WalkthroughStepScreen> {
                         actionSuccess: v,
                       ),
                   decoration: InputDecoration(
-                    hintText:
-                        'e.g., I will have completed the first draft and sent it to my mentor.',
+                    hintText: 'e.g., I will have completed the first draft and sent it to my mentor.',
                     hintStyle: const TextStyle(
                       fontFamily: TourTypography.sansFamily,
                       fontSize: 13.5,
@@ -1173,7 +1575,7 @@ class _WalkthroughStepScreenState extends ConsumerState<WalkthroughStepScreen> {
                     ),
                   ),
                   onPressed: () =>
-                      context.go('/onboarding/walkthrough/${problem.id}/16'),
+                      context.go('/onboarding/walkthrough/${problem.id}/19'),
                   child: const Text(
                     'Edit plan',
                     style: TextStyle(
@@ -1368,7 +1770,11 @@ class _ScenarioOptionCard extends StatelessWidget {
           shape: BoxShape.circle,
           color: AppColors.lightBlue,
         ),
-        child: const Icon(Icons.check_rounded, size: 15, color: AppColors.white),
+        child: const Icon(
+          Icons.check_rounded,
+          size: 15,
+          color: AppColors.white,
+        ),
       );
     } else if (isChecked && isBestAnswer) {
       trailing = Container(
@@ -1378,7 +1784,11 @@ class _ScenarioOptionCard extends StatelessWidget {
           shape: BoxShape.circle,
           color: AppColors.darkBlue,
         ),
-        child: const Icon(Icons.check_rounded, size: 15, color: AppColors.white),
+        child: const Icon(
+          Icons.check_rounded,
+          size: 15,
+          color: AppColors.white,
+        ),
       );
     } else if (isChecked && isSelected && !isBestAnswer) {
       trailing = Container(
@@ -1388,7 +1798,11 @@ class _ScenarioOptionCard extends StatelessWidget {
           shape: BoxShape.circle,
           color: AppColors.coralRed,
         ),
-        child: const Icon(Icons.close_rounded, size: 15, color: AppColors.white),
+        child: const Icon(
+          Icons.close_rounded,
+          size: 15,
+          color: AppColors.white,
+        ),
       );
     }
 
@@ -1613,6 +2027,35 @@ class _ReviewPlanRow extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _PressableResourceTile extends StatefulWidget {
+  const _PressableResourceTile({required this.onTap, required this.child});
+
+  final VoidCallback onTap;
+  final Widget child;
+
+  @override
+  State<_PressableResourceTile> createState() => _PressableResourceTileState();
+}
+
+class _PressableResourceTileState extends State<_PressableResourceTile> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedScale(
+      scale: _pressed ? 0.97 : 1.0,
+      duration: const Duration(milliseconds: 85),
+      curve: Curves.easeOutCubic,
+      child: Listener(
+        onPointerDown: (_) => setState(() => _pressed = true),
+        onPointerUp: (_) => setState(() => _pressed = false),
+        onPointerCancel: (_) => setState(() => _pressed = false),
+        child: GestureDetector(onTap: widget.onTap, child: widget.child),
+      ),
     );
   }
 }

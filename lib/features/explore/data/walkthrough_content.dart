@@ -1,3 +1,5 @@
+import 'package:material_ui/material_ui.dart';
+
 import 'explore_models.dart';
 
 /// Crisp mini-illustration shown on the right of the Scenario Question card
@@ -69,7 +71,8 @@ abstract final class WalkthroughContentCatalog {
         WalkthroughGoalOption(
           id: 'clarity_strengths',
           title: 'Find roles that match my strengths',
-          subtitle: 'Spot the work that energizes me and fits my natural skills.',
+          subtitle:
+              'Spot the work that energizes me and fits my natural skills.',
           pathKey: 'strengths',
         ),
         WalkthroughGoalOption(
@@ -121,7 +124,8 @@ abstract final class WalkthroughContentCatalog {
         WalkthroughGoalOption(
           id: 'growth_imposter',
           title: 'Quiet imposter feelings around senior peers',
-          subtitle: 'Treat unfamiliar challenges as learning, not proof of failure.',
+          subtitle:
+              'Treat unfamiliar challenges as learning, not proof of failure.',
           pathKey: 'imposter',
         ),
       ],
@@ -192,8 +196,7 @@ abstract final class WalkthroughContentCatalog {
         ],
         bestIndex: 0,
         cheerMessage: 'Spot on! Removing the cue stops willpower drain.',
-        explanation:
-            'Even silent notifications on your desk pull attention away. Placing your phone in another room protects deep focus.',
+        explanation: 'Even silent notifications on your desk pull attention away. Placing your phone in another room protects deep focus.',
         optionJustifications: [
           'Spot on! Putting your phone in another room removes the visual and sound trigger completely so your brain stays immersed.',
           'You chose to keep checking it—every glance breaks focus and adds a recovery cost of several minutes, leaving your study fragmented.',
@@ -204,8 +207,7 @@ abstract final class WalkthroughContentCatalog {
       ),
       ScenarioQuestion(
         questionIndex: 2,
-        situation:
-            'Twenty minutes into a complex task, an urgent chat ping tempts you to switch.',
+        situation: 'Twenty minutes into a complex task, an urgent chat ping tempts you to switch.',
         options: [
           'Drop the task immediately to reply in two seconds.',
           'Jot the ping on a scratchpad and finish your sprint.',
@@ -214,8 +216,7 @@ abstract final class WalkthroughContentCatalog {
         ],
         bestIndex: 1,
         cheerMessage: 'Great call! Parking the thought keeps your flow intact.',
-        explanation:
-            'Writing down incoming thoughts lets your brain release them without paying the context-switch penalty.',
+        explanation: 'Writing down incoming thoughts lets your brain release them without paying the context-switch penalty.',
         optionJustifications: [
           'Dropping deep work mid-thought forces your brain to rebuild context from scratch later, turning a tiny reply into lost momentum.',
           'Great choice! Jotting it down parks the thought safely while keeping your focus sprint unbroken.',
@@ -226,8 +227,7 @@ abstract final class WalkthroughContentCatalog {
       ),
       ScenarioQuestion(
         questionIndex: 3,
-        situation:
-            'You feel mentally scattered before starting your afternoon priority block.',
+        situation: 'You feel mentally scattered before starting your afternoon priority block.',
         options: [
           'Start answering random emails until motivation appears.',
           'Skip planning and jump into whichever tab is already open.',
@@ -236,8 +236,7 @@ abstract final class WalkthroughContentCatalog {
         ],
         bestIndex: 2,
         cheerMessage: 'Awesome! A tiny clear target makes starting effortless.',
-        explanation:
-            'Naming one concrete outcome removes ambiguity and helps you build immediate momentum.',
+        explanation: 'Naming one concrete outcome removes ambiguity and helps you build immediate momentum.',
         optionJustifications: [
           'Clearing random emails feels busy, yet it hands your best energy to other people’s priorities instead of your own goal.',
           'Diving into random open tabs amplifies scattered thinking because you have no clear finish line.',
@@ -251,12 +250,9 @@ abstract final class WalkthroughContentCatalog {
 
   static List<ScenarioQuestion> _careerQuestions(String pathKey) {
     final q1Situation = switch (pathKey) {
-      'transition' =>
-        'You feel restless in your current role and keep browsing random job boards late at night.',
-      'mentor' =>
-        'You booked a chat with a senior mentor and want guidance on your next career step.',
-      _ =>
-        'You have two competing job offers or role paths and feel stuck comparing titles.',
+      'transition' => 'You feel restless in your current role and keep browsing random job boards late at night.',
+      'mentor' => 'You booked a chat with a senior mentor and want guidance on your next career step.',
+      _ => 'You have two competing job offers or role paths and feel stuck comparing titles.',
     };
 
     return [
@@ -271,8 +267,7 @@ abstract final class WalkthroughContentCatalog {
         ],
         bestIndex: 0,
         cheerMessage: 'Nicely done! Energy signals beat guesswork.',
-        explanation:
-            'Tracking which concrete tasks give you energy reveals real fit far better than job titles alone.',
+        explanation: 'Tracking which concrete tasks give you energy reveals real fit far better than job titles alone.',
         optionJustifications: [
           'Great choice! Anchoring on tasks that actually energize you reveals genuine role fit instead of surface appeal.',
           'Choosing solely by how impressive a title sounds often leads to daily work that drains you once the novelty fades.',
@@ -283,8 +278,7 @@ abstract final class WalkthroughContentCatalog {
       ),
       const ScenarioQuestion(
         questionIndex: 2,
-        situation:
-            'A role description lists ten skills, and you only feel strong in seven of them.',
+        situation: 'A role description lists ten skills, and you only feel strong in seven of them.',
         options: [
           'Close the tab because you do not match 100% of the list.',
           'Map concrete examples for your seven strengths and name how you learn fast on the remaining three.',
@@ -293,8 +287,7 @@ abstract final class WalkthroughContentCatalog {
         ],
         bestIndex: 1,
         cheerMessage: 'Strong mindset! Evidence + curiosity wins interviews.',
-        explanation:
-            'Most role specs are wishlists. Leading with proof of your strengths and a clear learning plan stands out.',
+        explanation: 'Most role specs are wishlists. Leading with proof of your strengths and a clear learning plan stands out.',
         optionJustifications: [
           'Closing the tab disqualifies you prematurely—job specs are wishlists, and strong candidates rarely tick 100% on day one.',
           'Spot on! Concrete wins on your core seven plus honesty and a fast-learning plan build immediate credibility.',
@@ -305,8 +298,7 @@ abstract final class WalkthroughContentCatalog {
       ),
       const ScenarioQuestion(
         questionIndex: 3,
-        situation:
-            'You want honest insight into what a target team or role actually feels like day-to-day.',
+        situation: 'You want honest insight into what a target team or role actually feels like day-to-day.',
         options: [
           'Guess based solely on the company homepage.',
           'Ask a cold contact for a job referral in the very first message.',
@@ -315,8 +307,7 @@ abstract final class WalkthroughContentCatalog {
         ],
         bestIndex: 2,
         cheerMessage: 'Spot on! Specific curiosity builds genuine connections.',
-        explanation:
-            'People gladly respond to thoughtful, low-friction questions about their real work rather than generic favors.',
+        explanation: 'People gladly respond to thoughtful, low-friction questions about their real work rather than generic favors.',
         optionJustifications: [
           'Marketing homepages highlight polished branding, not the real day-to-day workflows or team culture.',
           'Asking a stranger for a referral upfront feels transactional and puts pressure on them before any rapport exists.',
@@ -330,12 +321,9 @@ abstract final class WalkthroughContentCatalog {
 
   static List<ScenarioQuestion> _leadershipQuestions(String pathKey) {
     final q1Situation = switch (pathKey) {
-      'feedback' =>
-        'A teammate rushed a shared deliverable and missed key edge cases before review.',
-      'boundaries' =>
-        'A stakeholder drops an urgent extra request on your desk right before end-of-day.',
-      _ =>
-        'Two partner teams disagree sharply on what should ship first next sprint.',
+      'feedback' => 'A teammate rushed a shared deliverable and missed key edge cases before review.',
+      'boundaries' => 'A stakeholder drops an urgent extra request on your desk right before end-of-day.',
+      _ => 'Two partner teams disagree sharply on what should ship first next sprint.',
     };
 
     return [
@@ -349,9 +337,9 @@ abstract final class WalkthroughContentCatalog {
           'Escalate immediately without talking directly first.',
         ],
         bestIndex: 1,
-        cheerMessage: 'Great leadership! Clarity and calm trade-offs build trust.',
-        explanation:
-            'Anchoring on observable impact and shared goals keeps the conversation constructive instead of personal.',
+        cheerMessage:
+            'Great leadership! Clarity and calm trade-offs build trust.',
+        explanation: 'Anchoring on observable impact and shared goals keeps the conversation constructive instead of personal.',
         optionJustifications: [
           'Saying yes unconditionally hides real capacity limits and leads to burnout or missed quality on existing work.',
           'Spot on! Addressing observable impact and agreeing on a clear trade-off keeps trust high and expectations realistic.',
@@ -362,8 +350,7 @@ abstract final class WalkthroughContentCatalog {
       ),
       const ScenarioQuestion(
         questionIndex: 2,
-        situation:
-            'During a tense alignment meeting, voices start talking over each other.',
+        situation: 'During a tense alignment meeting, voices start talking over each other.',
         options: [
           'Jump in louder so your point wins the room.',
           'Check out of the conversation and mute your mic.',
@@ -372,8 +359,7 @@ abstract final class WalkthroughContentCatalog {
         ],
         bestIndex: 2,
         cheerMessage: 'Spot on! Naming the shared metric resets the room.',
-        explanation:
-            'Reflecting both sides briefly lowers defensiveness and turns debate back into problem-solving.',
+        explanation: 'Reflecting both sides briefly lowers defensiveness and turns debate back into problem-solving.',
         optionJustifications: [
           'Raising your voice escalates tension and makes people defend positions instead of listening.',
           'Checking out leaves the disagreement spinning without helping the team reach a clear decision.',
@@ -384,8 +370,7 @@ abstract final class WalkthroughContentCatalog {
       ),
       const ScenarioQuestion(
         questionIndex: 3,
-        situation:
-            'You need your manager to decide between two competing priorities on your plate.',
+        situation: 'You need your manager to decide between two competing priorities on your plate.',
         options: [
           'Send a clear note showing both items, effort required, and your recommended order.',
           'Try to squeeze both in quietly and hope quality holds up.',
@@ -393,9 +378,9 @@ abstract final class WalkthroughContentCatalog {
           'Drop the older project without telling anyone.',
         ],
         bestIndex: 0,
-        cheerMessage: 'Awesome! Bringing a recommendation makes decisions easy.',
-        explanation:
-            'Presenting clear options plus your recommendation respects everyone’s time and builds executive trust.',
+        cheerMessage:
+            'Awesome! Bringing a recommendation makes decisions easy.',
+        explanation: 'Presenting clear options plus your recommendation respects everyone’s time and builds executive trust.',
         optionJustifications: [
           'Spot on! Laying out trade-offs plus your recommendation makes it effortless for your manager to unblock you.',
           'Trying to quietly do everything usually compromises quality on both deliverables and hides real workload risks.',
@@ -409,12 +394,9 @@ abstract final class WalkthroughContentCatalog {
 
   static List<ScenarioQuestion> _confidenceQuestions(String pathKey) {
     final q1Situation = switch (pathKey) {
-      'presence' =>
-        'You have a sharp point during a team review, and the discussion is about to move on.',
-      'imposter' =>
-        'You are invited to a room of senior leaders and immediately wonder if you belong.',
-      _ =>
-        'Before a high-stakes presentation, self-doubt starts replaying past mistakes.',
+      'presence' => 'You have a sharp point during a team review, and the discussion is about to move on.',
+      'imposter' => 'You are invited to a room of senior leaders and immediately wonder if you belong.',
+      _ => 'Before a high-stakes presentation, self-doubt starts replaying past mistakes.',
     };
 
     return [
@@ -428,9 +410,9 @@ abstract final class WalkthroughContentCatalog {
           'Memorize every single word like a rigid script.',
         ],
         bestIndex: 0,
-        cheerMessage: 'Brilliant! Grounding in real evidence calms nerves fast.',
-        explanation:
-            'Evidence of past execution reminds your brain of your capability and keeps your opening crisp.',
+        cheerMessage:
+            'Brilliant! Grounding in real evidence calms nerves fast.',
+        explanation: 'Evidence of past execution reminds your brain of your capability and keeps your opening crisp.',
         optionJustifications: [
           'Great choice! Grounding in concrete past wins plus one crisp headline steady nerves and command attention.',
           'Waiting too long lets the agenda move past your point, leaving you frustrated after the call.',
@@ -441,8 +423,7 @@ abstract final class WalkthroughContentCatalog {
       ),
       const ScenarioQuestion(
         questionIndex: 2,
-        situation:
-            'A senior colleague asks a tough follow-up question you do not know offhand.',
+        situation: 'A senior colleague asks a tough follow-up question you do not know offhand.',
         options: [
           'Bluff an answer quickly so you do not look unprepared.',
           'Freeze and apologize repeatedly for missing it.',
@@ -450,9 +431,9 @@ abstract final class WalkthroughContentCatalog {
           'Change the subject to an unrelated slide.',
         ],
         bestIndex: 2,
-        cheerMessage: 'Composure wins! Honest follow-through signals authority.',
-        explanation:
-            'Calmly owning what you will verify shows far more confidence and credibility than guessing.',
+        cheerMessage:
+            'Composure wins! Honest follow-through signals authority.',
+        explanation: 'Calmly owning what you will verify shows far more confidence and credibility than guessing.',
         optionJustifications: [
           'Bluffing risks giving inaccurate information and undermines trust when the facts are checked later.',
           'Over-apologizing magnifies a normal gap instead of showing steady leadership under pressure.',
@@ -463,8 +444,7 @@ abstract final class WalkthroughContentCatalog {
       ),
       const ScenarioQuestion(
         questionIndex: 3,
-        situation:
-            'After a meeting wraps up, you replay one small stumble over and over.',
+        situation: 'After a meeting wraps up, you replay one small stumble over and over.',
         options: [
           'Keep replaying it all evening as proof you are behind.',
           'Note one concrete tweak for next time and two things that went well.',
@@ -472,9 +452,9 @@ abstract final class WalkthroughContentCatalog {
           'Ask everyone on the team if they noticed your mistake.',
         ],
         bestIndex: 1,
-        cheerMessage: 'Great balance! Learn the lesson, release the rumination.',
-        explanation:
-            'Pairing one actionable tweak with what worked turns post-meeting self-criticism into steady growth.',
+        cheerMessage:
+            'Great balance! Learn the lesson, release the rumination.',
+        explanation: 'Pairing one actionable tweak with what worked turns post-meeting self-criticism into steady growth.',
         optionJustifications: [
           'Ruminating magnifies a minor slip into a false story about your overall capability.',
           'Awesome! Capturing one tweak plus two wins turns self-critique into balanced, practical growth.',
@@ -490,8 +470,7 @@ abstract final class WalkthroughContentCatalog {
     return const [
       ScenarioQuestion(
         questionIndex: 1,
-        situation:
-            'Your inbox spikes right as you are wrapping up for the day, and tension rises fast.',
+        situation: 'Your inbox spikes right as you are wrapping up for the day, and tension rises fast.',
         options: [
           'Take two slow exhales and tag only what truly cannot wait until tomorrow.',
           'Answer everything frantically with short, tense messages.',
@@ -500,8 +479,7 @@ abstract final class WalkthroughContentCatalog {
         ],
         bestIndex: 0,
         cheerMessage: 'Well handled! A calm reset restores clear judgment.',
-        explanation:
-            'Slowing your exhale lowers stress arousal so you can separate genuine urgency from noise.',
+        explanation: 'Slowing your exhale lowers stress arousal so you can separate genuine urgency from noise.',
         optionJustifications: [
           'Spot on! Slowing your breath lowers stress arousal so you triage calmly instead of reacting in panic.',
           'Sending rushed, tense replies often creates misunderstandings that require extra cleanup tomorrow.',
@@ -512,8 +490,7 @@ abstract final class WalkthroughContentCatalog {
       ),
       ScenarioQuestion(
         questionIndex: 2,
-        situation:
-            'Critical feedback lands harder than expected and hurts your momentum.',
+        situation: 'Critical feedback lands harder than expected and hurts your momentum.',
         options: [
           'Read the feedback ten times and assume the worst about yourself.',
           'Fire back a defensive reply immediately.',
@@ -522,8 +499,7 @@ abstract final class WalkthroughContentCatalog {
         ],
         bestIndex: 2,
         cheerMessage: 'Smart move! Actionable signal beats emotional noise.',
-        explanation:
-            'Extracting one clear adjustment lets you grow from the note without carrying unnecessary self-blame.',
+        explanation: 'Extracting one clear adjustment lets you grow from the note without carrying unnecessary self-blame.',
         optionJustifications: [
           'Re-reading harsh phrasing spirals into self-blame instead of helping you spot what is actually useful.',
           'Replying defensively while heated escalates conflict before you have processed the core point.',
@@ -534,8 +510,7 @@ abstract final class WalkthroughContentCatalog {
       ),
       ScenarioQuestion(
         questionIndex: 3,
-        situation:
-            'A teammate asks you to take on extra work when your plate is already at capacity.',
+        situation: 'A teammate asks you to take on extra work when your plate is already at capacity.',
         options: [
           'Say "Sure, no problem" and sacrifice your sleep.',
           'Respond warmly with your current priorities and offer a realistic slot tomorrow.',
@@ -543,9 +518,9 @@ abstract final class WalkthroughContentCatalog {
           'Say no abruptly without explanation.',
         ],
         bestIndex: 1,
-        cheerMessage: 'Spot on! Respectful trade-offs protect both quality and trust.',
-        explanation:
-            'Sharing capacity transparently lets teammates collaborate on timing without burning you out.',
+        cheerMessage:
+            'Spot on! Respectful trade-offs protect both quality and trust.',
+        explanation: 'Sharing capacity transparently lets teammates collaborate on timing without burning you out.',
         optionJustifications: [
           'Overcommitting quietly harms your wellbeing and puts your existing deadlines at risk.',
           'Great choice! Sharing your current priorities warmly keeps trust high while protecting your capacity.',
@@ -561,10 +536,8 @@ abstract final class WalkthroughContentCatalog {
     final q1Situation = switch (pathKey) {
       'communicate' =>
         'You need to update your team on a blocker during a quick standup.',
-      'habits' =>
-        'You missed yesterday’s routine and feel tempted to abandon the habit altogether.',
-      _ =>
-        'Your calendar is packed with meetings and your most important deliverable has no slot.',
+      'habits' => 'You missed yesterday’s routine and feel tempted to abandon the habit altogether.',
+      _ => 'Your calendar is packed with meetings and your most important deliverable has no slot.',
     };
 
     return [
@@ -579,8 +552,7 @@ abstract final class WalkthroughContentCatalog {
         ],
         bestIndex: 0,
         cheerMessage: 'Crisp and clear! Headlines help everyone move faster.',
-        explanation:
-            'Leading with the headline and ask respects attention and gets blockers resolved immediately.',
+        explanation: 'Leading with the headline and ask respects attention and gets blockers resolved immediately.',
         optionJustifications: [
           'Spot on! Opening with the headline and exact ask helps teammates act immediately without confusion.',
           'A long chronological backstory buries the actual blocker until everyone has tuned out.',
@@ -591,8 +563,7 @@ abstract final class WalkthroughContentCatalog {
       ),
       const ScenarioQuestion(
         questionIndex: 2,
-        situation:
-            'A big project feels overwhelming, so you keep putting off the very first step.',
+        situation: 'A big project feels overwhelming, so you keep putting off the very first step.',
         options: [
           'Wait for a completely free four-hour block next week.',
           'Start with a messy starter outline attached to your morning routine.',
@@ -601,8 +572,7 @@ abstract final class WalkthroughContentCatalog {
         ],
         bestIndex: 1,
         cheerMessage: 'Great start! Small anchors beat waiting for perfection.',
-        explanation:
-            'Shrink the first step and attach it to an existing cue so starting becomes automatic.',
+        explanation: 'Shrink the first step and attach it to an existing cue so starting becomes automatic.',
         optionJustifications: [
           'Waiting for a mythical four-hour free block usually keeps big projects stuck indefinitely.',
           'Awesome! A messy starter outline anchored to a daily cue beats procrastination right away.',
@@ -613,8 +583,7 @@ abstract final class WalkthroughContentCatalog {
       ),
       const ScenarioQuestion(
         questionIndex: 3,
-        situation:
-            'You notice your afternoon energy dipping right before your last focused task.',
+        situation: 'You notice your afternoon energy dipping right before your last focused task.',
         options: [
           'Keep scrolling social feeds at your desk.',
           'Take a brief walk or water break, then knock out one defined micro-step.',
@@ -622,9 +591,9 @@ abstract final class WalkthroughContentCatalog {
           'Skip your break and force through unfocused.',
         ],
         bestIndex: 1,
-        cheerMessage: 'Awesome finish! A brief reset + micro-step wins the day.',
-        explanation:
-            'A short physical reset clears mental fatigue far better than passive scrolling.',
+        cheerMessage:
+            'Awesome finish! A brief reset + micro-step wins the day.',
+        explanation: 'A short physical reset clears mental fatigue far better than passive scrolling.',
         optionJustifications: [
           'Scrolling feeds floods your brain with extra stimulation and leaves you even more drained.',
           'Spot on! Stepping away briefly plus tackling one clear micro-step restores energy fast.',
@@ -635,4 +604,339 @@ abstract final class WalkthroughContentCatalog {
       ),
     ];
   }
+
+  static ({List<ToolResource> tools, List<VideoResource> videos}) resourcesFor(
+    Level4Problem problem,
+    String? selectedGoalId,
+  ) {
+    final goals = goalOptionsFor(problem);
+    final chosen = goals.firstWhere(
+      (g) => g.id == selectedGoalId,
+      orElse: () => goals.first,
+    );
+
+    if (problem.id == 'l4_improve_focus' ||
+        problem.id == 'l4_deep_work_noise' ||
+        chosen.pathKey == 'focus') {
+      return const (
+        tools: [
+          ToolResource(
+            id: 'tool_distraction_lock',
+            title: '25-Minute Sprint Card',
+            helpsWith: 'Helps you lock in one clear task and silence chat & phone triggers before starting.',
+            durationLabel: '2 min tool',
+            icon: Icons.timer_outlined,
+            steps: [
+              'Write one single concrete outcome for the next 25 minutes.',
+              'Put your phone in another room or Do Not Disturb mode.',
+              'Keep a blank scratchpad beside you to park sudden stray thoughts.',
+            ],
+            practiceHint: 'Type the single task you want to finish next...',
+            templateExample: 'Draft the 3-bullet update without opening Slack.',
+          ),
+          ToolResource(
+            id: 'tool_context_park',
+            title: 'Distraction Parking Pad',
+            helpsWith: 'Lets you capture mid-task requests in seconds without derailing your current flow.',
+            durationLabel: '1 min tool',
+            icon: Icons.edit_note_rounded,
+            steps: [
+              'Pause for 2 seconds when an alert pulls your eyes.',
+              'Jot only the name + topic on one line so your brain stops holding it.',
+              'Return cleanly until the sprint timer chimes.',
+            ],
+            practiceHint: 'List one interruption you can park until 4:00 PM...',
+            templateExample: 'Reply to Priya about staging links after sprint.',
+          ),
+          ToolResource(
+            id: 'tool_energy_reset',
+            title: '90-Second Energy Reset',
+            helpsWith: 'Clears afternoon mental fog fast so you finish important work cleanly.',
+            durationLabel: '2 min tool',
+            icon: Icons.bolt_rounded,
+            steps: [
+              'Stand up away from your screen and roll your shoulders back.',
+              'Drink a glass of water and pick one tiny starter line.',
+              'Start a 10-minute gentle warm-up block.',
+            ],
+            practiceHint: 'Note your go-to physical reset trigger...',
+            templateExample:
+                'Step onto the balcony for 90s before deck polish.',
+          ),
+        ],
+        videos: [
+          VideoResource(
+            id: 'vid_phone_cue',
+            title: 'How Out-of-Sight Doubles Focus',
+            helpsWith: 'Shows a quick desk-layout swap that cuts unconscious phone pickups in half.',
+            creator: 'ConfiCircle Shorts',
+            durationSeconds: 42,
+            accentColor: Color(0xFF4475D7),
+            captionCues: [
+              '0:00 — Even a face-down phone steals subtle attention.',
+              '0:14 — Move it 6 feet away before opening your doc.',
+              '0:28 — Your brain settles into flow 2x faster.',
+            ],
+          ),
+          VideoResource(
+            id: 'vid_parking_thoughts',
+            title: 'The 5-Second Thought Parking Trick',
+            helpsWith: 'Demonstrates how to write down interruptions without losing your train of thought.',
+            creator: 'ConfiCircle Shorts',
+            durationSeconds: 38,
+            accentColor: Color(0xFF173883),
+            captionCues: [
+              '0:00 — Switching tabs costs up to 15 minutes of recovery.',
+              '0:12 — Write a 4-word reminder instead of replying right away.',
+              '0:26 — Batch responses when your sprint ends.',
+            ],
+          ),
+          VideoResource(
+            id: 'vid_micro_start',
+            title: 'Beat Procrastination with a 2-Min Entry',
+            helpsWith: 'Teaches a low-friction opening move when a task feels too heavy to begin.',
+            creator: 'ConfiCircle Shorts',
+            durationSeconds: 45,
+            accentColor: Color(0xFFF2432C),
+            captionCues: [
+              '0:00 — Big ambiguous goals trigger avoidance.',
+              '0:15 — Shrink the start to a 2-minute ugly draft.',
+              '0:30 — Momentum creates clarity once you begin.',
+            ],
+          ),
+        ],
+      );
+    }
+
+    if (problem.category == 'Career Direction') {
+      return const (
+        tools: [
+          ToolResource(
+            id: 'tool_energy_audit',
+            title: 'Work Energy Audit Matrix',
+            helpsWith: 'Helps you spot which daily tasks give you energy vs silently drain you.',
+            durationLabel: '3 min tool',
+            icon: Icons.tune_rounded,
+            steps: [
+              'List 3 tasks from the past week that flew by effortlessly.',
+              'Note 2 tasks you kept postponing and why they drained you.',
+              'Circle the shared pattern pointing to your next ideal role.',
+            ],
+            practiceHint:
+                'Name one task this week that gave you real energy...',
+            templateExample: 'Mapping messy user feedback into a crisp spec.',
+          ),
+          ToolResource(
+            id: 'tool_coffee_ask',
+            title: '3-Line Peer Chat Outreach',
+            helpsWith: 'Gives you a warm, non-awkward message template to ask someone about their role.',
+            durationLabel: '2 min tool',
+            icon: Icons.chat_bubble_outline_rounded,
+            steps: [
+              'Pick one person doing work you are curious about.',
+              'Reference one specific project of theirs you appreciated.',
+              'Ask a single focused 15-minute question.',
+            ],
+            practiceHint: 'Draft your first curiosity outreach line...',
+            templateExample: 'Hi Maya — loved how you ran the Q3 launch review. Could I ask 2 quick questions about PMM?',
+          ),
+          ToolResource(
+            id: 'tool_role_experiment',
+            title: '7-Day Low-Risk Role Test',
+            helpsWith: 'Helps you test a career hypothesis in small steps before making a big jump.',
+            durationLabel: '2 min tool',
+            icon: Icons.science_outlined,
+            steps: [
+              'Pick one skill from your target role to volunteer on this week.',
+              'Shadow one meeting or review one real artifact.',
+              'Write down whether you want more or less of that work.',
+            ],
+            practiceHint: 'Write your small 7-day career test...',
+            templateExample:
+                'Volunteer to co-present Friday customer insights.',
+          ),
+        ],
+        videos: [
+          VideoResource(
+            id: 'vid_task_clues',
+            title: 'Read Your Calendar for Career Clues',
+            helpsWith: 'Reveals how two weeks of calendar events point toward the right role fit.',
+            creator: 'ConfiCircle Shorts',
+            durationSeconds: 44,
+            accentColor: Color(0xFF4475D7),
+            captionCues: [
+              '0:00 — Job titles lie; daily tasks tell the truth.',
+              '0:15 — Color-code last week by energy gained vs drained.',
+              '0:30 — Look for roles centered on your green blocks.',
+            ],
+          ),
+          VideoResource(
+            id: 'vid_mentor_questions',
+            title: '3 Questions That Unlock Honest Advice',
+            helpsWith: 'Helps you get specific real-world answers instead of generic career tips.',
+            creator: 'ConfiCircle Shorts',
+            durationSeconds: 40,
+            accentColor: Color(0xFF173883),
+            captionCues: [
+              '0:00 — Skip "what is your day like?"',
+              '0:13 — Ask "what part of this role surprised you most?"',
+              '0:27 — Follow up on skills that actually move the needle.',
+            ],
+          ),
+        ],
+      );
+    }
+
+    return const (
+      tools: [
+        ToolResource(
+          id: 'tool_headline_builder',
+          title: '1-Sentence Headline Builder',
+          helpsWith: 'Helps you open any meeting or update with crisp context and a clear ask.',
+          durationLabel: '2 min tool',
+          icon: Icons.record_voice_over_outlined,
+          steps: [
+            'Context: State the goal or ticket in under 8 words.',
+            'Signal: Share the single biggest blocker or update.',
+            'Ask: Name the exact decision or feedback needed today.',
+          ],
+          practiceHint: 'Write your one-sentence opening headline...',
+          templateExample: 'API auth is ready, blocked on QA sign-off — need approval today.',
+        ),
+        ToolResource(
+          id: 'tool_pause_anchor',
+          title: 'Confident 2-Second Pause Cue',
+          helpsWith: 'Helps you slow down rushed speech and sound calm under tough questions.',
+          durationLabel: '2 min tool',
+          icon: Icons.self_improvement_rounded,
+          steps: [
+            'Drop your shoulders and exhale silently before answering.',
+            'Count "one, two" mentally to organize your first phrase.',
+            'Deliver one headline sentence first, then pause.',
+          ],
+          practiceHint: 'Note your anchor phrase when caught off guard...',
+          templateExample:
+              'Great question — here is how I would frame it first:',
+        ),
+        ToolResource(
+          id: 'tool_prep_checklist',
+          title: 'Pre-Meeting Win Card',
+          helpsWith: 'Prepares one thoughtful contribution in 3 minutes so speaking up feels natural.',
+          durationLabel: '3 min tool',
+          icon: Icons.fact_check_outlined,
+          steps: [
+            'Read the agenda goal and identify one open decision.',
+            'Jot a single question or supporting data point.',
+            'Share your point within the first 10 minutes.',
+          ],
+          practiceHint: 'Jot the point you want to raise next...',
+          templateExample:
+              'Ask whether onboarding copy can ship behind a toggle.',
+        ),
+      ],
+      videos: [
+        VideoResource(
+          id: 'vid_standup_formula',
+          title: '30-Second Blocker Update Formula',
+          helpsWith: 'Walks through a fast structure so teammates listen and act immediately.',
+          creator: 'ConfiCircle Shorts',
+          durationSeconds: 36,
+          accentColor: Color(0xFF4475D7),
+          captionCues: [
+            '0:00 — Lead with the outcome impact, not every debug step.',
+            '0:12 — Name who you need help from explicitly.',
+            '0:24 — Save deep technical details for a thread after.',
+          ],
+        ),
+        VideoResource(
+          id: 'vid_confident_pause',
+          title: 'Why a 2-Second Pause Builds Authority',
+          helpsWith: 'Shows how pausing before speaking makes ideas land with more confidence.',
+          creator: 'ConfiCircle Shorts',
+          durationSeconds: 45,
+          accentColor: Color(0xFF173883),
+          captionCues: [
+            '0:00 — Rushing signals nervousness even when you are right.',
+            '0:15 — Breathe once, then start with your headline.',
+            '0:32 — Watch the room lean in when you slow down.',
+          ],
+        ),
+        VideoResource(
+          id: 'vid_pushback_script',
+          title: 'Friendly Pushback Without Friction',
+          helpsWith: 'Models calm phrases for protecting priorities when scope creeps.',
+          creator: 'ConfiCircle Shorts',
+          durationSeconds: 48,
+          accentColor: Color(0xFFF2432C),
+          captionCues: [
+            '0:00 — Acknowledge the priority before naming the trade-off.',
+            '0:16 — "Yes, if we shift X to next week—does that work?"',
+            '0:34 — Shared choices preserve trust and focus.',
+          ],
+        ),
+      ],
+    );
+  }
+
+  static ToolResource findTool(
+    Level4Problem problem,
+    String? selectedGoalId,
+    String toolId,
+  ) {
+    final list = resourcesFor(problem, selectedGoalId).tools;
+    return list.firstWhere((t) => t.id == toolId, orElse: () => list.first);
+  }
+
+  static VideoResource findVideo(
+    Level4Problem problem,
+    String? selectedGoalId,
+    String videoId,
+  ) {
+    final list = resourcesFor(problem, selectedGoalId).videos;
+    return list.firstWhere((v) => v.id == videoId, orElse: () => list.first);
+  }
+}
+
+/// Practical interactive tool displayed on Screen 016 and opened on Screen 017.
+class ToolResource {
+  const ToolResource({
+    required this.id,
+    required this.title,
+    required this.helpsWith,
+    required this.durationLabel,
+    required this.icon,
+    required this.steps,
+    required this.practiceHint,
+    required this.templateExample,
+  });
+
+  final String id;
+  final String title;
+  final String helpsWith;
+  final String durationLabel;
+  final IconData icon;
+  final List<String> steps;
+  final String practiceHint;
+  final String templateExample;
+}
+
+/// Curated YouTube Short item displayed on Screen 016 and played on Screen 018.
+class VideoResource {
+  const VideoResource({
+    required this.id,
+    required this.title,
+    required this.helpsWith,
+    required this.creator,
+    required this.durationSeconds,
+    required this.accentColor,
+    required this.captionCues,
+  });
+
+  final String id;
+  final String title;
+  final String helpsWith;
+  final String creator;
+  final int durationSeconds;
+  final Color accentColor;
+  final List<String> captionCues;
 }

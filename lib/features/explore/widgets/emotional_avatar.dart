@@ -8,20 +8,24 @@ import '../../../core/theme/app_colors.dart';
 /// Emotion state driven by user answer feedback on walkthrough question screens.
 enum AvatarEmotion { neutral, happy, sad }
 
-/// Circular ConfiCircle companion avatar (female or male counterpart) that
-/// swaps between the dedicated neutral, happy, and sad portrait assets with
-/// an interactive pop-up animation and reaction particles.
+/// ConfiCircle companion avatar (female or male counterpart) that swaps between
+/// dedicated neutral, happy, and sad portrait assets with interactive motion.
+///
+/// When [openPortrait] is `true` (used in the immersive answer reaction popup),
+/// renders the full transparent portrait cleanly without a dark circular frame.
 class EmotionalAvatar extends StatefulWidget {
   const EmotionalAvatar({
     super.key,
     required this.emotion,
     this.useMale = false,
     this.size = 64,
+    this.openPortrait = false,
   });
 
   final AvatarEmotion emotion;
   final bool useMale;
   final double size;
+  final bool openPortrait;
 
   @override
   State<EmotionalAvatar> createState() => _EmotionalAvatarState();
@@ -81,15 +85,110 @@ class _EmotionalAvatarState extends State<EmotionalAvatar>
 
     final ringColor = switch (widget.emotion) {
       AvatarEmotion.happy => AppColors.lightBlue,
-      AvatarEmotion.sad => AppColors.coralRed.withValues(alpha: 0.78),
-      AvatarEmotion.neutral => AppColors.darkBlue,
+      AvatarEmotion.sad => AppColors.coralRed.withValues(alpha: 0.72),
+      AvatarEmotion.neutral => const Color(0xFFC5D5F0),
     };
 
     final backdropColor = switch (widget.emotion) {
-      AvatarEmotion.happy => AppColors.darkBlue,
-      AvatarEmotion.sad => const Color(0xFF39465E),
-      AvatarEmotion.neutral => AppColors.darkBlue,
+      AvatarEmotion.happy => const Color(0xFFE5EFFD),
+      AvatarEmotion.sad => const Color(0xFFFDECE9),
+      AvatarEmotion.neutral => const Color(0xFFE7EFFC),
     };
+
+    final Widget portrait = widget.openPortrait
+        ? SizedBox(
+            width: widget.size * 1.25,
+            height: widget.size,
+            child: ClipPath(
+              clipper: _BottomCurveClipper(),
+              child: Image.asset(
+                asset,
+                key: ValueKey<String>(asset),
+                fit: BoxFit.contain,
+                alignment: Alignment.bottomCenter,
+                cacheWidth: (widget.size * 3.5).round().clamp(320, 900),
+                filterQuality: FilterQuality.high,
+              ),
+            ),
+          )
+        : SizedBox(
+            width: widget.size + 14,
+            height: widget.size + 12,
+            child: Stack(
+              clipBehavior: Clip.none,
+              alignment: Alignment.center,
+              children: [
+                if (widget.emotion != AvatarEmotion.neutral)
+                  Positioned.fill(
+                    child: AnimatedBuilder(
+                      animation: _controller,
+                      builder: (context, _) => CustomPaint(
+                        painter: _ReactionBurstPainter(
+                          progress: _controller.value,
+                          isHappy: widget.emotion == AvatarEmotion.happy,
+                        ),
+                      ),
+                    ),
+                  ),
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 240),
+                  width: widget.size,
+                  height: widget.size,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: backdropColor,
+                    border: Border.all(color: ringColor, width: 2.2),
+                    boxShadow: [
+                      BoxShadow(
+                        color:
+                            (widget.emotion == AvatarEmotion.happy
+                                    ? AppColors.lightBlue
+                                    : (widget.emotion == AvatarEmotion.sad
+                                          ? AppColors.coralRed
+                                          : AppColors.nearBlackText))
+                                .withValues(
+                                  alpha: widget.emotion == AvatarEmotion.neutral
+                                      ? 0.08
+                                      : 0.22,
+                                ),
+                        blurRadius: widget.emotion == AvatarEmotion.neutral
+                            ? 6
+                            : 12,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: ClipOval(
+                    child: Transform.scale(
+                      scale: 1.22,
+                      alignment: const Alignment(0.0, -0.35),
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 220),
+                        transitionBuilder: (child, anim) => FadeTransition(
+                          opacity: anim,
+                          child: ScaleTransition(
+                            scale: Tween<double>(
+                              begin: 0.90,
+                              end: 1.0,
+                            ).animate(anim),
+                            child: child,
+                          ),
+                        ),
+                        child: Image.asset(
+                          asset,
+                          key: ValueKey<String>(asset),
+                          fit: BoxFit.cover,
+                          alignment: Alignment.topCenter,
+                          cacheWidth: (widget.size * 3).round().clamp(256, 768),
+                          filterQuality: FilterQuality.medium,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
 
     return AnimatedBuilder(
       animation: _controller,
@@ -101,19 +200,19 @@ class _EmotionalAvatarState extends State<EmotionalAvatar>
 
         if (widget.emotion == AvatarEmotion.happy) {
           final pop = t < 0.32
-              ? 1.0 + 0.22 * Curves.easeOut.transform(t / 0.32)
-              : 1.22 - 0.22 * Curves.elasticOut.transform((t - 0.32) / 0.68);
+              ? 1.0 + 0.18 * Curves.easeOut.transform(t / 0.32)
+              : 1.18 - 0.18 * Curves.elasticOut.transform((t - 0.32) / 0.68);
           final bounce = math.sin(t * math.pi * 2.5) * (1.0 - t);
           offsetY = -6.5 * bounce.abs();
           scale = pop;
-          angle = -0.05 * math.sin(t * math.pi * 2.0) * (1.0 - t * 0.5);
+          angle = -0.045 * math.sin(t * math.pi * 2.0) * (1.0 - t * 0.5);
         } else if (widget.emotion == AvatarEmotion.sad) {
           final pop = t < 0.28
-              ? 1.0 + 0.14 * Curves.easeOut.transform(t / 0.28)
-              : 1.14 - 0.16 * Curves.easeOutCubic.transform((t - 0.28) / 0.72);
-          offsetY = 3.5 * Curves.easeOutCubic.transform(t);
+              ? 1.0 + 0.10 * Curves.easeOut.transform(t / 0.28)
+              : 1.10 - 0.12 * Curves.easeOutCubic.transform((t - 0.28) / 0.72);
+          offsetY = 3.0 * Curves.easeOutCubic.transform(t);
           scale = pop;
-          angle = 0.055 * math.sin(t * math.pi * 0.7);
+          angle = 0.045 * math.sin(t * math.pi * 0.7);
         }
 
         return Transform.translate(
@@ -124,76 +223,29 @@ class _EmotionalAvatarState extends State<EmotionalAvatar>
           ),
         );
       },
-      child: SizedBox(
-        width: widget.size + 14,
-        height: widget.size + 12,
-        child: Stack(
-          clipBehavior: Clip.none,
-          alignment: Alignment.center,
-          children: [
-            if (widget.emotion != AvatarEmotion.neutral)
-              Positioned.fill(
-                child: AnimatedBuilder(
-                  animation: _controller,
-                  builder: (context, _) => CustomPaint(
-                    painter: _ReactionBurstPainter(
-                      progress: _controller.value,
-                      isHappy: widget.emotion == AvatarEmotion.happy,
-                    ),
-                  ),
-                ),
-              ),
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 240),
-              width: widget.size,
-              height: widget.size,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: backdropColor,
-                border: Border.all(color: ringColor, width: 2.4),
-                boxShadow: [
-                  BoxShadow(
-                    color: (widget.emotion == AvatarEmotion.happy
-                            ? AppColors.lightBlue
-                            : (widget.emotion == AvatarEmotion.sad
-                                  ? AppColors.coralRed
-                                  : AppColors.nearBlackText))
-                        .withValues(
-                          alpha: widget.emotion == AvatarEmotion.neutral
-                              ? 0.14
-                              : 0.30,
-                        ),
-                    blurRadius: widget.emotion == AvatarEmotion.neutral ? 6 : 14,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
-              child: ClipOval(
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 220),
-                  transitionBuilder: (child, anim) => FadeTransition(
-                    opacity: anim,
-                    child: ScaleTransition(
-                      scale: Tween<double>(begin: 0.90, end: 1.0).animate(anim),
-                      child: child,
-                    ),
-                  ),
-                  child: Image.asset(
-                    asset,
-                    key: ValueKey<String>(asset),
-                    fit: BoxFit.cover,
-                    alignment: Alignment.topCenter,
-                    cacheWidth: 256,
-                    filterQuality: FilterQuality.medium,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
+      child: portrait,
     );
   }
+}
+
+class _BottomCurveClipper extends CustomClipper<Path> {
+  @override
+  Path getClip(Size size) {
+    return Path()
+      ..moveTo(0, 0)
+      ..lineTo(size.width, 0)
+      ..lineTo(size.width, size.height * 0.90)
+      ..quadraticBezierTo(
+        size.width * 0.5,
+        size.height * 1.02,
+        0,
+        size.height * 0.90,
+      )
+      ..close();
+  }
+
+  @override
+  bool shouldReclip(covariant CustomClipper<Path> oldDelegate) => false;
 }
 
 class _ReactionBurstPainter extends CustomPainter {

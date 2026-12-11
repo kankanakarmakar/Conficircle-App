@@ -36,6 +36,11 @@ class ExploreAudioService {
       noteDurationSec: 0.085,
       amplitude: 0.22,
     );
+    _videoPulseWav = _synthNotesWav(
+      notesHz: const [440.0, 554.37, 659.25],
+      noteDurationSec: 0.14,
+      amplitude: 0.12,
+    );
   }
 
   late final Uint8List _forwardWav;
@@ -43,6 +48,7 @@ class ExploreAudioService {
   late final Uint8List _cheerWav;
   late final Uint8List _wrongWav;
   late final Uint8List _completionWav;
+  late final Uint8List _videoPulseWav;
 
   final AudioPlayer _player = AudioPlayer();
   bool _isMuted = false;
@@ -71,6 +77,8 @@ class ExploreAudioService {
   Future<void> playWrongTone() => _playBytes(_wrongWav);
 
   Future<void> playCompletionChime() => _playBytes(_completionWav);
+
+  Future<void> playVideoPulse() => _playBytes(_videoPulseWav);
 
   Future<void> _playBytes(Uint8List wav) async {
     if (_isMuted) return;

@@ -107,93 +107,95 @@ class Screen002Hero extends StatelessWidget {
                           mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                        // Dark speech bubble with mini portrait avatar
-                        Opacity(
-                          opacity: bubbleP.clamp(0.0, 1.0),
-                          child: Transform.scale(
-                            scale: 0.88 + 0.12 * bubbleP,
-                            child: const _SpeechBubbleDark(
-                              text: 'I get nervous\nin meetings',
+                            // Dark speech bubble with mini portrait avatar
+                            Opacity(
+                              opacity: bubbleP.clamp(0.0, 1.0),
+                              child: Transform.scale(
+                                scale: 0.88 + 0.12 * bubbleP,
+                                child: const _SpeechBubbleDark(
+                                  text: 'I get nervous\nin meetings',
+                                ),
+                              ),
                             ),
-                          ),
-                        ),
-                        const SizedBox(height: 10),
+                            const SizedBox(height: 10),
 
-                        // Illustrated mini step-card + curved coral arrow + handwritten note
-                        Opacity(
-                          opacity: noteP,
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.center,
-                            children: [
-                              Container(
-                                width: 52,
-                                height: 52,
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFE7EFFC),
-                                  borderRadius: BorderRadius.circular(14),
-                                  border: Border.all(
-                                    color: const Color(0xFFD0DEF5),
+                            // Illustrated mini step-card + curved coral arrow + handwritten note
+                            Opacity(
+                              opacity: noteP,
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.center,
+                                children: [
+                                  Container(
+                                    width: 52,
+                                    height: 52,
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFE7EFFC),
+                                      borderRadius: BorderRadius.circular(14),
+                                      border: Border.all(
+                                        color: const Color(0xFFD0DEF5),
+                                      ),
+                                    ),
+                                    child: CustomPaint(
+                                      painter: _FirstStepBadgePainter(),
+                                    ),
                                   ),
-                                ),
-                                child: CustomPaint(
-                                  painter: _FirstStepBadgePainter(),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              SizedBox(
-                                width: 22,
-                                height: 34,
-                                child: CustomPaint(
-                                  painter: _CurvedArrowPainter(progress: noteP),
-                                ),
-                              ),
-                              const SizedBox(width: 4),
-                              const Expanded(
-                                child: Text(
-                                  'Start with\none small step.',
-                                  style: TextStyle(
-                                    fontFamily:
-                                        TourTypography.handwrittenFamily,
-                                    fontSize: 20.5,
-                                    fontWeight: FontWeight.w600,
-                                    height: 1.08,
-                                    color: TourColors.inkNavy,
+                                  const SizedBox(width: 8),
+                                  SizedBox(
+                                    width: 22,
+                                    height: 34,
+                                    child: CustomPaint(
+                                      painter: _CurvedArrowPainter(
+                                        progress: noteP,
+                                      ),
+                                    ),
                                   ),
-                                ),
+                                  const SizedBox(width: 4),
+                                  const Expanded(
+                                    child: Text(
+                                      'Start with\none small step.',
+                                      style: TextStyle(
+                                        fontFamily:
+                                            TourTypography.handwrittenFamily,
+                                        fontSize: 20.5,
+                                        fontWeight: FontWeight.w600,
+                                        height: 1.08,
+                                        color: TourColors.inkNavy,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 14),
+                            ),
+                            const SizedBox(height: 14),
 
-                        // Illustrated practical action checklist preview rows
-                        Opacity(
-                          opacity: noteP,
-                          child: const Column(
-                            children: [
-                              _ActionPreviewRow(
-                                label: 'Jot 1 question to ask',
-                                badgeColor: TourColors.coral,
-                                checked: true,
-                                widthFraction: 0.88,
+                            // Illustrated practical action checklist preview rows
+                            Opacity(
+                              opacity: noteP,
+                              child: const Column(
+                                children: [
+                                  _ActionPreviewRow(
+                                    label: 'Jot 1 question to ask',
+                                    badgeColor: TourColors.coral,
+                                    checked: true,
+                                    widthFraction: 0.88,
+                                  ),
+                                  SizedBox(height: 8),
+                                  _ActionPreviewRow(
+                                    label: 'Take 1 steady breath',
+                                    badgeColor: Color(0xFF5FC3C9),
+                                    checked: false,
+                                    widthFraction: 0.78,
+                                  ),
+                                  SizedBox(height: 8),
+                                  _ActionPreviewRow(
+                                    label: 'Speak early in first 5 min',
+                                    badgeColor: TourColors.heroNavy,
+                                    checked: false,
+                                    widthFraction: 0.92,
+                                  ),
+                                ],
                               ),
-                              SizedBox(height: 8),
-                              _ActionPreviewRow(
-                                label: 'Take 1 steady breath',
-                                badgeColor: Color(0xFF5FC3C9),
-                                checked: false,
-                                widthFraction: 0.78,
-                              ),
-                              SizedBox(height: 8),
-                              _ActionPreviewRow(
-                                label: 'Speak early in first 5 min',
-                                badgeColor: TourColors.heroNavy,
-                                checked: false,
-                                widthFraction: 0.92,
-                              ),
-                            ],
-                          ),
-                        ),
+                            ),
                           ],
                         ),
                       ),

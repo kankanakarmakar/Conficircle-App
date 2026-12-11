@@ -143,9 +143,7 @@ class _Screen010ExploreHomeState extends ConsumerState<Screen010ExploreHome>
       ref
           .read(problemProgressMapProvider.notifier)
           .prepareFreshAttemptIfCompleted(problem.id);
-      ref
-          .read(walkthroughSessionMapProvider.notifier)
-          .resetSession(problem.id);
+      ref.read(walkthroughSessionMapProvider.notifier).resetSession(problem.id);
     }
 
     context.push('/onboarding/screen-011/${problem.id}');
@@ -317,9 +315,7 @@ class _Screen010ExploreHomeState extends ConsumerState<Screen010ExploreHome>
                           decoration: BoxDecoration(
                             color: TourColors.white.withValues(alpha: 0.75),
                             shape: BoxShape.circle,
-                            border: Border.all(
-                              color: const Color(0xFFD5DFEF),
-                            ),
+                            border: Border.all(color: const Color(0xFFD5DFEF)),
                           ),
                           child: Icon(
                             isMuted
@@ -960,15 +956,12 @@ class _PinnedSearchHeaderDelegate extends SliverPersistentHeaderDelegate {
           color: TourColors.white,
           borderRadius: BorderRadius.circular(22),
           border: Border.all(
-            color: isPinned
-                ? const Color(0xFFC8D6EE)
-                : const Color(0xFFE0E8F5),
+            color: isPinned ? const Color(0xFFC8D6EE) : const Color(0xFFE0E8F5),
           ),
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF142447).withValues(
-                alpha: isPinned ? 0.09 : 0.05,
-              ),
+              color: const Color(0xFF142447)
+                  .withValues(alpha: isPinned ? 0.09 : 0.05),
               blurRadius: isPinned ? 12 : 10,
               offset: const Offset(0, 4),
             ),

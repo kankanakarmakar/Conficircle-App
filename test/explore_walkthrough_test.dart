@@ -1,8 +1,11 @@
 import 'package:conficircle/features/explore/data/explore_models.dart';
 import 'package:conficircle/features/explore/presentation/screen_010_explore_home.dart';
 import 'package:conficircle/features/explore/presentation/screen_011_problem_intro.dart';
+import 'package:conficircle/features/explore/presentation/screen_017_tool_detail.dart';
+import 'package:conficircle/features/explore/presentation/screen_018_video_detail.dart';
 import 'package:conficircle/features/explore/presentation/screen_022_contribute.dart';
 import 'package:conficircle/features/explore/presentation/walkthrough_step_screen.dart';
+import 'package:conficircle/features/explore/widgets/answer_reaction_popup.dart';
 import 'package:conficircle/features/explore/widgets/emotional_avatar.dart';
 import 'package:conficircle/features/explore/widgets/walkthrough_chrome.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -29,6 +32,20 @@ GoRouter _buildExploreRouter() {
         builder: (_, state) => WalkthroughStepScreen(
           problemId: state.pathParameters['problemId'] ?? 'l4_career_clarity',
           stepNumber: int.tryParse(state.pathParameters['step'] ?? '12') ?? 12,
+        ),
+      ),
+      GoRoute(
+        path: '/onboarding/screen-017/:problemId/:toolId',
+        builder: (_, state) => Screen017ToolDetail(
+          problemId: state.pathParameters['problemId'] ?? 'l4_career_clarity',
+          toolId: state.pathParameters['toolId'] ?? 'tool_energy_audit',
+        ),
+      ),
+      GoRoute(
+        path: '/onboarding/screen-018/:problemId/:videoId',
+        builder: (_, state) => Screen018VideoDetail(
+          problemId: state.pathParameters['problemId'] ?? 'l4_career_clarity',
+          videoId: state.pathParameters['videoId'] ?? 'vid_task_clues',
         ),
       ),
       GoRoute(
@@ -184,19 +201,24 @@ void main() {
 
       final optBFinder = find.textContaining('Pick whichever title');
       final optDFinder = find.textContaining('Apply to twenty unrelated');
-      final optABeforeTop = tester.getTopLeft(
-        find.textContaining('List three real weekly tasks'),
-      ).dy;
+      final optABeforeTop = tester
+          .getTopLeft(find.textContaining('List three real weekly tasks'))
+          .dy;
       final optDBeforeBottom = tester.getBottomLeft(optDFinder).dy;
 
-      // Tap wrong option B directly -> immediately evaluates -> Sad avatar + downward justification
+      // Tap wrong option B directly -> immediately opens immersive Sad popup
       await tester.tap(optBFinder);
       await tester.pump(const Duration(milliseconds: 450));
 
+      expect(find.byType(AnswerReactionPopup), findsOneWidget);
+      await tester.tap(find.text('Review options'));
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(find.byType(AnswerReactionPopup), findsNothing);
+
       // Options remain anchored (not pushed upwards or shifted)
-      final optAAfterTop = tester.getTopLeft(
-        find.textContaining('List three real weekly tasks'),
-      ).dy;
+      final optAAfterTop = tester
+          .getTopLeft(find.textContaining('List three real weekly tasks'))
+          .dy;
       expect((optAAfterTop - optABeforeTop).abs(), lessThan(2.0));
 
       final q1Avatar = tester.widget<EmotionalAvatar>(
@@ -228,7 +250,7 @@ void main() {
       expect(find.text('Question 1 of 3'), findsOneWidget);
       expect(find.text('Next'), findsOneWidget);
 
-      // Advance to Screen 014 ("Question 2 of 3"): single-tap best option B -> Happy avatar
+      // Advance to Screen 014 ("Question 2 of 3"): single-tap best option B -> Happy popup
       await tester.tap(find.text('Next'));
       await tester.pumpAndSettle();
       expect(find.text('Question 2 of 3'), findsOneWidget);
@@ -236,20 +258,48 @@ void main() {
       await tester.tap(find.textContaining('Map concrete examples'));
       await tester.pump(const Duration(milliseconds: 450));
 
+      expect(find.byType(AnswerReactionPopup), findsOneWidget);
+      await tester.tap(find.text('Review options'));
+      await tester.pump(const Duration(milliseconds: 250));
+
       final q2Avatar = tester.widget<EmotionalAvatar>(
         find.byType(EmotionalAvatar).first,
       );
       expect(q2Avatar.emotion, AvatarEmotion.happy);
       expect(q2Avatar.useMale, s12Avatar.useMale);
 
-      // Advance to Screen 015 ("Question 3 of 3"): single-tap option C -> immediately evaluated
+      // Advance to Screen 015 ("Question 3 of 3"): single-tap option C -> popup advances via CTA
       await tester.tap(find.text('Next'));
       await tester.pumpAndSettle();
       expect(find.text('Question 3 of 3'), findsOneWidget);
       await tester.tap(find.textContaining('Ask someone in that role'));
       await tester.pump(const Duration(milliseconds: 450));
+      expect(find.byType(AnswerReactionPopup), findsOneWidget);
 
-      // Advance to Screen 016 ("Build Your Action Plan")
+      // Advance from Q3 popup straight to Screen 016 ("Tools & Videos")
+      await tester.tap(find.text('Tools & Videos'));
+      await tester.pumpAndSettle();
+      expect(find.text('Tools & Videos'), findsOneWidget);
+
+      // Open Tool Sub-screen (Screen 017) -> omits progress dots, keeps Like visible
+      await tester.tap(find.text('Work Energy Audit Matrix'));
+      await tester.pumpAndSettle();
+      expect(find.byType(Screen017ToolDetail), findsOneWidget);
+      expect(find.byType(WalkthroughProgressDots), findsNothing);
+      await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+      await tester.pumpAndSettle();
+      expect(find.text('Tools & Videos'), findsOneWidget);
+
+      // Open Video Sub-screen (Screen 018) -> omits progress dots, stops on Back
+      await tester.tap(find.text('Read Your Calendar for Career Clues'));
+      await tester.pumpAndSettle();
+      expect(find.byType(Screen018VideoDetail), findsOneWidget);
+      expect(find.byType(WalkthroughProgressDots), findsNothing);
+      await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+      await tester.pumpAndSettle();
+      expect(find.text('Tools & Videos'), findsOneWidget);
+
+      // Continue from Screen 016 -> Screen 019 ("Build Your Action Plan")
       await tester.tap(find.text('Next'));
       await tester.pumpAndSettle();
       expect(find.text('Build Your Action Plan'), findsOneWidget);

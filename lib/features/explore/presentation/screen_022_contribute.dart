@@ -199,8 +199,7 @@ class _Screen022ContributeState extends ConsumerState<Screen022Contribute> {
                               }
                             },
                             decoration: InputDecoration(
-                              hintText:
-                                  'Describe your approach, exercise, or tip here...',
+                              hintText: 'Describe your approach, exercise, or tip here...',
                               hintStyle: const TextStyle(
                                 fontFamily: TourTypography.sansFamily,
                                 fontSize: 14,
@@ -261,8 +260,7 @@ class _Screen022ContributeState extends ConsumerState<Screen022Contribute> {
                           TextField(
                             controller: _whenBestController,
                             decoration: InputDecoration(
-                              hintText:
-                                  'e.g., in the morning, during stressful times...',
+                              hintText: 'e.g., in the morning, during stressful times...',
                               hintStyle: const TextStyle(
                                 fontFamily: TourTypography.sansFamily,
                                 fontSize: 14,
@@ -331,9 +329,7 @@ class _Screen022ContributeState extends ConsumerState<Screen022Contribute> {
                               decoration: BoxDecoration(
                                 color: const Color(0xFFE6F0FD),
                                 borderRadius: BorderRadius.circular(14),
-                                border: Border.all(
-                                  color: AppColors.lightBlue,
-                                ),
+                                border: Border.all(color: AppColors.lightBlue),
                               ),
                               child: const Text(
                                 'Thank you! Your helpful approach has been saved for review.',

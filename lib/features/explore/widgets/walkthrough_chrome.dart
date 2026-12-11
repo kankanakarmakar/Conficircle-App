@@ -143,7 +143,8 @@ class _PoppingTopRightLikeBadgeState extends State<PoppingTopRightLikeBadge>
             ? 1.0
             : (t < 0.35
                   ? 1.0 + 0.36 * Curves.easeOut.transform(t / 0.35)
-                  : 1.36 - 0.36 * Curves.elasticOut.transform((t - 0.35) / 0.65));
+                  : 1.36 -
+                        0.36 * Curves.elasticOut.transform((t - 0.35) / 0.65));
 
         return Stack(
           clipBehavior: Clip.none,
@@ -155,9 +156,7 @@ class _PoppingTopRightLikeBadgeState extends State<PoppingTopRightLikeBadge>
                 right: -14,
                 top: -14,
                 bottom: -14,
-                child: CustomPaint(
-                  painter: _LikeBurstPainter(progress: t),
-                ),
+                child: CustomPaint(painter: _LikeBurstPainter(progress: t)),
               ),
             Transform.scale(scale: scale, child: child),
           ],
@@ -341,9 +340,7 @@ class _InteractiveLikeButtonState extends State<InteractiveLikeButton>
                     right: -14,
                     top: -22,
                     bottom: -10,
-                    child: CustomPaint(
-                      painter: _LikeBurstPainter(progress: t),
-                    ),
+                    child: CustomPaint(painter: _LikeBurstPainter(progress: t)),
                   ),
                 AnimatedContainer(
                   duration: const Duration(milliseconds: 200),
@@ -432,8 +429,10 @@ class WalkthroughProgressDots extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: List.generate(totalDots, (i) {
-        final isCompleted = i < completedDots;
-        final isActive = activeDotIndex == i && !isCompleted;
+        final isActive = activeDotIndex == i;
+        final isCompleted =
+            !isActive &&
+            (activeDotIndex != null ? i < activeDotIndex! : i < completedDots);
 
         if (isActive) {
           return Padding(
@@ -468,9 +467,7 @@ class WalkthroughProgressDots extends StatelessWidget {
             height: 8.5,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: isCompleted
-                  ? AppColors.darkBlue
-                  : const Color(0xFFD2D8E4),
+              color: isCompleted ? AppColors.darkBlue : const Color(0xFFD2D8E4),
             ),
           ),
         );
@@ -605,7 +602,8 @@ class _ScenarioMiniPainter extends CustomPainter {
           canvas.drawCircle(
             Offset(w * x, h * 0.42),
             7,
-            Paint()..color = x == 0.50 ? AppColors.coralRed : AppColors.darkBlue,
+            Paint()
+              ..color = x == 0.50 ? AppColors.coralRed : AppColors.darkBlue,
           );
           canvas.drawRRect(
             RRect.fromRectAndRadius(
@@ -711,8 +709,7 @@ class _ScenarioMiniPainter extends CustomPainter {
               Rect.fromLTWH(w * 0.22 + i * 15, h * 0.78 - bh, bw, bh),
               const Radius.circular(3),
             ),
-            Paint()
-              ..color = i == 2 ? AppColors.coralRed : AppColors.lightBlue,
+            Paint()..color = i == 2 ? AppColors.coralRed : AppColors.lightBlue,
           );
         }
     }
