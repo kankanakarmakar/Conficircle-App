@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import 'explore_models.dart';
@@ -20,12 +22,14 @@ class WalkthroughGoalOption {
     required this.title,
     required this.subtitle,
     required this.pathKey,
+    this.isDefault = false,
   });
 
   final String id;
   final String title;
   final String subtitle;
   final String pathKey;
+  final bool isDefault;
 }
 
 /// Single scenario question shown on Screens 013, 014, and 015 ("Question X of 3").
@@ -39,6 +43,10 @@ class ScenarioQuestion {
     required this.explanation,
     required this.optionJustifications,
     required this.sceneKind,
+    this.fixedOptionOrder = true,
+    this.questionId,
+    this.wrongAnswerMessage,
+    this.keyTakeaway,
   });
 
   /// 1, 2, or 3
@@ -50,6 +58,10 @@ class ScenarioQuestion {
   final String explanation;
   final List<String> optionJustifications;
   final ScenarioSceneKind sceneKind;
+  final bool fixedOptionOrder;
+  final String? questionId;
+  final String? wrongAnswerMessage;
+  final String? keyTakeaway;
 
   /// Returns a specific justification explaining why the user's selected option
   /// is right or why it falls short compared to the best answer.
@@ -61,11 +73,120 @@ class ScenarioQuestion {
     }
     return optionJustifications[selectedIndex];
   }
+
+  /// Keeps A–D order when [fixedOptionOrder] is true; otherwise returns a
+  /// deterministic non-identity permutation seeded by [questionId]/[situation]
+  /// while mapping [bestIndex] and [optionJustifications] accurately.
+  ScenarioQuestion resolvedOrder() {
+    if (fixedOptionOrder || options.length < 2) return this;
+    final seedSource = questionId ?? situation;
+    var hash = 0;
+    for (final unit in seedSource.codeUnits) {
+      hash = (hash * 31 + unit) & 0x7fffffff;
+    }
+    final rng = math.Random(hash == 0 ? 17 : hash);
+    final indices = List<int>.generate(options.length, (i) => i);
+    indices.shuffle(rng);
+    // Guarantee non-identity order when shuffling is enabled.
+    var same = true;
+    for (var i = 0; i < indices.length; i++) {
+      if (indices[i] != i) {
+        same = false;
+        break;
+      }
+    }
+    if (same && indices.length >= 2) {
+      final first = indices.removeAt(0);
+      indices.add(first);
+    }
+    final newOptions = [for (final i in indices) options[i]];
+    final newJustifications = [
+      for (final i in indices)
+        i < optionJustifications.length ? optionJustifications[i] : explanation,
+    ];
+    final newBestIndex = indices.indexOf(bestIndex);
+    return ScenarioQuestion(
+      questionIndex: questionIndex,
+      situation: situation,
+      options: newOptions,
+      bestIndex: newBestIndex,
+      cheerMessage: cheerMessage,
+      explanation: explanation,
+      optionJustifications: newJustifications,
+      sceneKind: sceneKind,
+      fixedOptionOrder: true,
+      questionId: questionId,
+      wrongAnswerMessage: wrongAnswerMessage,
+      keyTakeaway: keyTakeaway,
+    );
+  }
+}
+
+/// Action Plan guidance template loaded for Screens 019–020.
+class ActionPlanTemplateSpec {
+  const ActionPlanTemplateSpec({
+    required this.templateId,
+    required this.suggestedAction,
+    required this.suggestedTimeframeText,
+    required this.achievementValidationExample,
+    required this.motivationalMessage,
+    this.beforeActionCaption = 'Sketching a small, realistic step to try next',
+    this.afterActionCaption = 'Step chosen — ready to put it on your calendar',
+    this.recommendedDays = 7,
+  });
+
+  final String templateId;
+  final String suggestedAction;
+  final String suggestedTimeframeText;
+  final String achievementValidationExample;
+  final String motivationalMessage;
+  final String beforeActionCaption;
+  final String afterActionCaption;
+  final int recommendedDays;
+}
+
+/// Completion and task-reminder copy loaded for Screen 021.
+class CompletionMessageSpec {
+  const CompletionMessageSpec({
+    required this.templateId,
+    required this.customOnscreenMessage,
+    required this.taskSavedWithoutReminderMessage,
+    required this.taskSavedWithReminderMessage,
+  });
+
+  final String templateId;
+  final String customOnscreenMessage;
+  final String taskSavedWithoutReminderMessage;
+  final String taskSavedWithReminderMessage;
 }
 
 /// Deterministic, path-aware content provider for Screens 012–015.
 abstract final class WalkthroughContentCatalog {
   static List<WalkthroughGoalOption> goalOptionsFor(Level4Problem problem) {
+    if (problem.id == 'p002_presenting_senior_leaders') {
+      return const [
+        WalkthroughGoalOption(
+          id: 'L4G-P002-01',
+          title: 'I want to come across as confident when I present to senior clients or the leadership team.',
+          subtitle: 'Make a confident impression',
+          pathKey: 'p002_g01',
+        ),
+        WalkthroughGoalOption(
+          id: 'L4G-P002-02',
+          title: 'I’m comfortable presenting on some topics. I want to feel more confident when I present on topics that currently make me nervous.',
+          subtitle: 'Feel comfortable presenting on a wider range of topics',
+          pathKey: 'p002_g02',
+          isDefault: true,
+        ),
+        WalkthroughGoalOption(
+          id: 'L4G-P002-03',
+          title: 'I want to become a highly skilled presenter because it will help me grow in my career.',
+          subtitle: 'Develop presentation skills for career growth',
+          pathKey: 'p002_g03',
+        ),
+      ];
+    }
+
     return switch (problem.category) {
       'Career Direction' => const [
         WalkthroughGoalOption(
@@ -157,10 +278,20 @@ abstract final class WalkthroughContentCatalog {
     String? selectedGoalId,
   ) {
     final goals = goalOptionsFor(problem);
-    final chosen = goals.firstWhere(
-      (g) => g.id == selectedGoalId,
+    final defaultGoal = goals.firstWhere(
+      (g) => g.isDefault,
       orElse: () => goals.first,
     );
+    final chosen = goals.firstWhere(
+      (g) => g.id == selectedGoalId,
+      orElse: () => defaultGoal,
+    );
+
+    if (problem.id == 'p002_presenting_senior_leaders') {
+      return _p002Questions(chosen.id)
+          .map((q) => q.resolvedOrder())
+          .toList(growable: false);
+    }
 
     if (problem.id == 'l4_improve_focus' ||
         problem.id == 'l4_deep_work_noise' ||
@@ -181,6 +312,238 @@ abstract final class WalkthroughContentCatalog {
       return _emotionalQuestions();
     }
     return _skillsQuestions(chosen.pathKey);
+  }
+
+  static List<ScenarioQuestion> _p002Questions(String goalMappingId) {
+    return switch (goalMappingId) {
+      'L4G-P002-01' => const [
+        ScenarioQuestion(
+          questionIndex: 1,
+          questionId: 'Q-P002-01',
+          situation: 'Senior clients are waiting to decide whether to approve a pilot. Your hands are shaking as you start. Which opening is most likely to convey confidence?',
+          options: [
+            'Start with the project history so there is time to settle in.',
+            'Pause, look up and state the decision and your recommendation.',
+            'Read the first slide exactly as written to avoid missing anything.',
+            'Tell the audience how much work went into preparing the slides.',
+          ],
+          bestIndex: 1,
+          cheerMessage: 'Great choice!',
+          explanation: 'A pause and a clear recommendation show that you know where the conversation is going.',
+          wrongAnswerMessage: 'Try an opening that tells the audience what decision is needed and where you stand.',
+          keyTakeaway: 'Start with the decision and a clear recommendation.',
+          optionJustifications: [
+            'Try an opening that tells the audience what decision is needed and where you stand.',
+            'A pause and a clear recommendation show that you know where the conversation is going.',
+            'Try an opening that tells the audience what decision is needed and where you stand.',
+            'Try an opening that tells the audience what decision is needed and where you stand.',
+          ],
+          sceneKind: ScenarioSceneKind.meetingTable,
+          fixedOptionOrder: false,
+        ),
+        ScenarioQuestion(
+          questionIndex: 2,
+          questionId: 'Q-P002-02',
+          situation: 'Halfway through a leadership presentation, you lose your place. What is the clearest way to recover?',
+          options: [
+            'Repeat the last section from the start to find your place.',
+            'Keep speaking while looking for the next point.',
+            'Ask someone else to take over the next part.',
+            'Pause, glance at your notes and state the next point in a short sentence.',
+          ],
+          bestIndex: 3,
+          cheerMessage: 'Well handled!',
+          explanation: 'A short pause gives you time to recover and helps listeners follow the next point.',
+          wrongAnswerMessage: 'Give yourself a moment to find the next point before speaking again.',
+          keyTakeaway: 'Use a pause and a short sentence to regain your place.',
+          optionJustifications: [
+            'Give yourself a moment to find the next point before speaking again.',
+            'Give yourself a moment to find the next point before speaking again.',
+            'Give yourself a moment to find the next point before speaking again.',
+            'A short pause gives you time to recover and helps listeners follow the next point.',
+          ],
+          sceneKind: ScenarioSceneKind.confidenceSteps,
+          fixedOptionOrder: false,
+        ),
+        ScenarioQuestion(
+          questionIndex: 3,
+          questionId: 'Q-P002-03',
+          situation: 'A senior client asks for a number you haven’t verified. Which response is most likely to build confidence in your judgement?',
+          options: [
+            'State what you can confirm and say when you’ll follow up with the number.',
+            'Give a rough range without explaining where it came from.',
+            'Show a related figure and leave the original question open.',
+            'Ask to return to the question at the end, without checking who has the number.',
+          ],
+          bestIndex: 0,
+          cheerMessage: 'Spot on!',
+          explanation:
+              'You give the client something reliable and a clear follow-up.',
+          wrongAnswerMessage: 'A confident response can acknowledge a gap and give a specific commitment.',
+          keyTakeaway: 'Communicate uncertainty with a clear follow-up.',
+          optionJustifications: [
+            'You give the client something reliable and a clear follow-up.',
+            'A confident response can acknowledge a gap and give a specific commitment.',
+            'A confident response can acknowledge a gap and give a specific commitment.',
+            'A confident response can acknowledge a gap and give a specific commitment.',
+          ],
+          sceneKind: ScenarioSceneKind.meetingTable,
+          fixedOptionOrder: true,
+        ),
+      ],
+      'L4G-P002-03' => const [
+        ScenarioQuestion(
+          questionIndex: 1,
+          questionId: 'Q-P002-07',
+          situation: 'You want your presentation skills to help you take on more responsibility. What is the best first step for the next month?',
+          options: [
+            'Volunteer for every presentation opportunity without a practice focus.',
+            'Choose one skill to improve and use it in two upcoming presentations.',
+            'Start by redesigning all your slide templates.',
+            'Collect general feedback at the end of the month.',
+          ],
+          bestIndex: 1,
+          cheerMessage: 'Strong plan!',
+          explanation: 'Practising one skill in real presentations gives you a way to see progress.',
+          wrongAnswerMessage: 'Choose a specific capability and give yourself real opportunities to practise it.',
+          keyTakeaway:
+              'Build one presentation skill through repeated practice.',
+          optionJustifications: [
+            'Choose a specific capability and give yourself real opportunities to practise it.',
+            'Practising one skill in real presentations gives you a way to see progress.',
+            'Choose a specific capability and give yourself real opportunities to practise it.',
+            'Choose a specific capability and give yourself real opportunities to practise it.',
+          ],
+          sceneKind: ScenarioSceneKind.careerCrossroads,
+          fixedOptionOrder: false,
+        ),
+        ScenarioQuestion(
+          questionIndex: 2,
+          questionId: 'Q-P002-08',
+          situation: 'After a presentation, your colleague says, “That went well.” What follow-up would give you the most useful feedback?',
+          options: [
+            '“Which slide looked the most polished?”',
+            '“Did I sound more confident than other presenters?”',
+            '“What was my main recommendation, and where did I lose your attention?”',
+            '“Would you give me an overall rating?”',
+          ],
+          bestIndex: 2,
+          cheerMessage: 'Smart question!',
+          explanation: 'This gives you evidence about what landed and what to change next time.',
+          wrongAnswerMessage:
+              'Ask a question that gives you an example you can act on.',
+          keyTakeaway: 'Ask for feedback on a specific outcome or behaviour.',
+          optionJustifications: [
+            'Ask a question that gives you an example you can act on.',
+            'Ask a question that gives you an example you can act on.',
+            'This gives you evidence about what landed and what to change next time.',
+            'Ask a question that gives you an example you can act on.',
+          ],
+          sceneKind: ScenarioSceneKind.meetingTable,
+          fixedOptionOrder: false,
+        ),
+        ScenarioQuestion(
+          questionIndex: 3,
+          questionId: 'Q-P002-09',
+          situation: 'You’ve practised opening with the decision in two internal meetings. What next step would best support your career goal?',
+          options: [
+            'Use the skill in a higher-stakes update and ask for feedback on how clearly the decision came across.',
+            'Keep rehearsing the same two openings until you can repeat them exactly.',
+            'Add more slides to show that you can cover a larger topic.',
+            'Wait until your next formal review to ask for another presentation opportunity.',
+          ],
+          bestIndex: 0,
+          cheerMessage: 'Great step forward!',
+          explanation: 'Applying the skill in a new setting helps you check whether it transfers.',
+          wrongAnswerMessage: 'Look for a new opportunity to apply the skill and gather specific feedback.',
+          keyTakeaway:
+              'Use a more demanding setting to test and improve a skill.',
+          optionJustifications: [
+            'Applying the skill in a new setting helps you check whether it transfers.',
+            'Look for a new opportunity to apply the skill and gather specific feedback.',
+            'Look for a new opportunity to apply the skill and gather specific feedback.',
+            'Look for a new opportunity to apply the skill and gather specific feedback.',
+          ],
+          sceneKind: ScenarioSceneKind.confidenceSteps,
+          fixedOptionOrder: true,
+        ),
+      ],
+      _ => const [
+        ScenarioQuestion(
+          questionIndex: 1,
+          questionId: 'Q-P002-04',
+          situation: 'You present product updates comfortably, but a finance slide makes you nervous. What would help you identify where to focus your practice?',
+          options: [
+            'Rehearse the product update a few more times.',
+            'Spend the same amount of practice time on each slide.',
+            'Note which finance points or likely questions you find hardest to explain.',
+            'Ask a colleague to present the finance slide before identifying what worries you.',
+          ],
+          bestIndex: 2,
+          cheerMessage: 'Exactly right!',
+          explanation: 'Identifying the difficult points makes the next practice session more useful.',
+          wrongAnswerMessage: 'Start with the specific topic, concept or question that makes the presentation harder.',
+          keyTakeaway: 'Identify what makes a particular topic difficult.',
+          optionJustifications: [
+            'Start with the specific topic, concept or question that makes the presentation harder.',
+            'Start with the specific topic, concept or question that makes the presentation harder.',
+            'Identifying the difficult points makes the next practice session more useful.',
+            'Start with the specific topic, concept or question that makes the presentation harder.',
+          ],
+          sceneKind: ScenarioSceneKind.calendarBlocks,
+          fixedOptionOrder: false,
+        ),
+        ScenarioQuestion(
+          questionIndex: 2,
+          questionId: 'Q-P002-05',
+          situation: 'You understand the main idea of an unfamiliar topic, but you worry about explaining it to senior colleagues. What is your best next step?',
+          options: [
+            'Practise a plain-language explanation with a knowledgeable colleague and ask where it needs clarification.',
+            'Add technical terms so the slides sound more authoritative.',
+            'Memorise the full script before checking whether the explanation is clear.',
+            'Reduce the slide detail without practising how to explain the topic.',
+          ],
+          bestIndex: 0,
+          cheerMessage: 'Great choice!',
+          explanation: 'A colleague can help you check both the accuracy and clarity of your explanation.',
+          wrongAnswerMessage: 'Test your explanation with someone who can spot gaps before the presentation.',
+          keyTakeaway: 'Practise the topic in plain language and check your understanding.',
+          optionJustifications: [
+            'A colleague can help you check both the accuracy and clarity of your explanation.',
+            'Test your explanation with someone who can spot gaps before the presentation.',
+            'Test your explanation with someone who can spot gaps before the presentation.',
+            'Test your explanation with someone who can spot gaps before the presentation.',
+          ],
+          sceneKind: ScenarioSceneKind.meetingTable,
+          fixedOptionOrder: false,
+        ),
+        ScenarioQuestion(
+          questionIndex: 3,
+          questionId: 'Q-P002-06',
+          situation: 'A first rehearsal on an unfamiliar topic felt difficult, but you explained the opening clearly. What is a useful next practice step?',
+          options: [
+            'Switch to a topic that you already find easy.',
+            'Repeat the full deck exactly the same way every time.',
+            'Jump to a full rehearsal with the senior audience.',
+            'Rehearse the difficult section with a colleague and invite one follow-up question.',
+          ],
+          bestIndex: 3,
+          cheerMessage: 'Well done!',
+          explanation:
+              'You build on what worked and add one manageable challenge.',
+          wrongAnswerMessage: 'Build on the first rehearsal by increasing the difficulty in a specific way.',
+          keyTakeaway: 'Add one new challenge at a time.',
+          optionJustifications: [
+            'Build on the first rehearsal by increasing the difficulty in a specific way.',
+            'Build on the first rehearsal by increasing the difficulty in a specific way.',
+            'Build on the first rehearsal by increasing the difficulty in a specific way.',
+            'You build on what worked and add one manageable challenge.',
+          ],
+          sceneKind: ScenarioSceneKind.confidenceSteps,
+          fixedOptionOrder: true,
+        ),
+      ],
+    };
   }
 
   static List<ScenarioQuestion> _focusQuestions() {
@@ -610,10 +973,18 @@ abstract final class WalkthroughContentCatalog {
     String? selectedGoalId,
   ) {
     final goals = goalOptionsFor(problem);
-    final chosen = goals.firstWhere(
-      (g) => g.id == selectedGoalId,
+    final defaultGoal = goals.firstWhere(
+      (g) => g.isDefault,
       orElse: () => goals.first,
     );
+    final chosen = goals.firstWhere(
+      (g) => g.id == selectedGoalId,
+      orElse: () => defaultGoal,
+    );
+
+    if (problem.id == 'p002_presenting_senior_leaders') {
+      return _p002Resources(chosen.id);
+    }
 
     if (problem.id == 'l4_improve_focus' ||
         problem.id == 'l4_deep_work_noise' ||
@@ -663,6 +1034,20 @@ abstract final class WalkthroughContentCatalog {
             templateExample:
                 'Step onto the balcony for 90s before deck polish.',
           ),
+          ToolResource(
+            id: 'tool_shutdown_ritual',
+            title: 'Clean Task Handoff Card',
+            helpsWith: 'Lets you close one focus block cleanly with the exact next line ready.',
+            durationLabel: '2 min tool',
+            icon: Icons.bookmark_added_outlined,
+            steps: [
+              'Write the exact next micro-action before stepping away.',
+              'Close unused tabs so tomorrow starts friction-free.',
+              'Mark today’s finished priority visibly.',
+            ],
+            practiceHint: 'Write tomorrow’s first 5-minute starter action...',
+            templateExample: 'Open draft intro paragraph and add Q2 metric.',
+          ),
         ],
         videos: [
           VideoResource(
@@ -702,6 +1087,19 @@ abstract final class WalkthroughContentCatalog {
               '0:00 — Big ambiguous goals trigger avoidance.',
               '0:15 — Shrink the start to a 2-minute ugly draft.',
               '0:30 — Momentum creates clarity once you begin.',
+            ],
+          ),
+          VideoResource(
+            id: 'vid_batch_messages',
+            title: 'Two Chat Windows Beat Constant Pings',
+            helpsWith: 'Shows how batching chat replies protects 90 minutes of calm concentration.',
+            creator: 'ConfiCircle Shorts',
+            durationSeconds: 39,
+            accentColor: Color(0xFF4475D7),
+            captionCues: [
+              '0:00 — Open notifications fragment focus every 6 minutes.',
+              '0:13 — Set two predictable reply checkpoints.',
+              '0:27 — Let teammates know when urgent calls reach you.',
             ],
           ),
         ],
@@ -755,6 +1153,20 @@ abstract final class WalkthroughContentCatalog {
             templateExample:
                 'Volunteer to co-present Friday customer insights.',
           ),
+          ToolResource(
+            id: 'tool_career_criteria',
+            title: '3-Filter Next Role Scorecard',
+            helpsWith: 'Clarifies your top non-negotiables across growth, scope, and daily pace.',
+            durationLabel: '3 min tool',
+            icon: Icons.checklist_rtl_rounded,
+            steps: [
+              'Pick three conditions you need in your next chapter.',
+              'Score any option honestly from 1 to 5 on each filter.',
+              'Spot the one missing criterion to ask about next.',
+            ],
+            practiceHint: 'List your top 3 criteria for a rewarding role...',
+            templateExample: '1. Clear ownership 2. Collaborative product team 3. Visible impact.',
+          ),
         ],
         videos: [
           VideoResource(
@@ -781,6 +1193,32 @@ abstract final class WalkthroughContentCatalog {
               '0:00 — Skip "what is your day like?"',
               '0:13 — Ask "what part of this role surprised you most?"',
               '0:27 — Follow up on skills that actually move the needle.',
+            ],
+          ),
+          VideoResource(
+            id: 'vid_role_stories',
+            title: 'Turn Daily Wins into Career Evidence',
+            helpsWith: 'Shows how to connect everyday impact to clear next-role stories.',
+            creator: 'ConfiCircle Shorts',
+            durationSeconds: 37,
+            accentColor: Color(0xFFF2432C),
+            captionCues: [
+              '0:00 — Collect 3 problems you solved smoothly this quarter.',
+              '0:12 — Write the before, action, and measurable shift.',
+              '0:25 — Spot the strengths you want to multiply next.',
+            ],
+          ),
+          VideoResource(
+            id: 'vid_low_risk_shadow',
+            title: 'Test a New Path in One Afternoon',
+            helpsWith: 'Shows how small project collaborations test role fit without quitting.',
+            creator: 'ConfiCircle Shorts',
+            durationSeconds: 41,
+            accentColor: Color(0xFF4475D7),
+            captionCues: [
+              '0:00 — Borrow a tiny piece of work from a nearby team.',
+              '0:14 — Notice what feels natural vs forced.',
+              '0:28 — Use real experience to steer your next conversation.',
             ],
           ),
         ],
@@ -833,6 +1271,21 @@ abstract final class WalkthroughContentCatalog {
           templateExample:
               'Ask whether onboarding copy can ship behind a toggle.',
         ),
+        ToolResource(
+          id: 'tool_evidence_bank',
+          title: 'Daily Wins Evidence Bank',
+          helpsWith: 'Logs concrete proof of strengths so imposter doubts stay grounded.',
+          durationLabel: '2 min tool',
+          icon: Icons.auto_awesome_outlined,
+          steps: [
+            'Write one problem you handled well this week.',
+            'Note the exact skill or prep that made it work.',
+            'Re-read it 5 minutes before any high-stakes call.',
+          ],
+          practiceHint: 'Record one recent win you are proud of...',
+          templateExample:
+              'Aligned two teams cleanly by summarizing the single tradeoff.',
+        ),
       ],
       videos: [
         VideoResource(
@@ -874,8 +1327,396 @@ abstract final class WalkthroughContentCatalog {
             '0:34 — Shared choices preserve trust and focus.',
           ],
         ),
+        VideoResource(
+          id: 'vid_reframe_nerves',
+          title: 'Calm Nerves in Under 60 Seconds',
+          helpsWith: 'Shows a fast breath + anchor cue before stepping into a group call.',
+          creator: 'ConfiCircle Shorts',
+          durationSeconds: 34,
+          accentColor: Color(0xFF4475D7),
+          captionCues: [
+            '0:00 — Nerves often signal that the conversation matters.',
+            '0:11 — Pick your opening sentence before joining the room.',
+            '0:23 — Deliver it slowly and let the discussion flow.',
+          ],
+        ),
       ],
     );
+  }
+
+  static ActionPlanTemplateSpec actionPlanSpecFor(
+    Level4Problem problem,
+    String? selectedGoalId,
+  ) {
+    final goals = goalOptionsFor(problem);
+    final defaultGoal = goals.firstWhere(
+      (g) => g.isDefault,
+      orElse: () => goals.first,
+    );
+    final chosen = goals.firstWhere(
+      (g) => g.id == selectedGoalId,
+      orElse: () => defaultGoal,
+    );
+
+    if (problem.id == 'p002_presenting_senior_leaders') {
+      return switch (chosen.id) {
+        'L4G-P002-01' => const ActionPlanTemplateSpec(
+          templateId: 'APT-P002-01',
+          suggestedAction:
+              'Rehearse a 20-second opening for my next senior presentation.',
+          suggestedTimeframeText: 'Before my next senior presentation. If one is not scheduled, practise within the next seven days.',
+          achievementValidationExample: 'I can state the decision and my recommendation in 20 seconds. A colleague who hears it can repeat both back.',
+          motivationalMessage: 'A short rehearsal gives you a clear first line to come back to, even when you’re nervous.',
+          beforeActionCaption: 'Preparing a cue card before a client meeting',
+          afterActionCaption:
+              'Rehearsing your opening aloud with one colleague',
+          recommendedDays: 7,
+        ),
+        'L4G-P002-03' => const ActionPlanTemplateSpec(
+          templateId: 'APT-P002-03',
+          suggestedAction: 'Choose one presentation skill to practise in my next two work presentations and ask for specific feedback.',
+          suggestedTimeframeText: 'Over the next 30 days. Choose a date for the first practice in that period.',
+          achievementValidationExample: 'I’ve practised the same skill in two presentations and recorded one piece of feedback and one improvement I made.',
+          motivationalMessage: 'Working on one skill across two presentations gives you a way to see what’s improving.',
+          beforeActionCaption:
+              'Choosing one development skill and two practice moments',
+          afterActionCaption:
+              'Recording specific feedback and one clear change to try',
+          recommendedDays: 30,
+        ),
+        _ => const ActionPlanTemplateSpec(
+          templateId: 'APT-P002-02',
+          suggestedAction: 'Practise a plain-language explanation of one topic I currently find hard to present.',
+          suggestedTimeframeText: 'Within the next seven days, before presenting that topic to a senior audience.',
+          achievementValidationExample: 'I can explain the topic in one minute and answer one follow-up question from a colleague.',
+          motivationalMessage: 'Start with one challenging topic. A small practice step is enough to find out what to work on next.',
+          beforeActionCaption: 'Spotting one unfamiliar point on your slide',
+          afterActionCaption:
+              'Explaining the point clearly and fielding a question',
+          recommendedDays: 7,
+        ),
+      };
+    }
+
+    if (problem.id == 'l4_promotion_case' ||
+        (problem.category == 'Leadership & Influence' &&
+            chosen.pathKey == 'lead_ownership')) {
+      return const ActionPlanTemplateSpec(
+        templateId: 'APT-P003-01',
+        suggestedAction: 'Bring two examples of sustained next-level ownership to my next one-to-one.',
+        suggestedTimeframeText: 'At my next one-to-one or within two weeks.',
+        achievementValidationExample: 'I have discussed both examples and recorded which responsibilities count towards the next level and what evidence is still needed.',
+        motivationalMessage: 'Two well-chosen examples make it easier to have a concrete conversation about your role.',
+        beforeActionCaption:
+            'Reviewing recent ownership notes for your next check-in',
+        afterActionCaption:
+            'Mapping clear promotion evidence onto your plan card',
+        recommendedDays: 14,
+      );
+    }
+
+    if (problem.id == 'l4_stakeholder_alignment' ||
+        problem.category == 'Leadership & Influence') {
+      return const ActionPlanTemplateSpec(
+        templateId: 'APT-P003-03',
+        suggestedAction: 'Discuss one cross-team problem with a partner team and propose a small pilot.',
+        suggestedTimeframeText: 'Within the next two weeks.',
+        achievementValidationExample: 'A partner team and I have written down the shared problem, one outcome to track and the next step for a pilot.',
+        motivationalMessage: 'A small shared test gives you evidence you can use in a wider decision.',
+        beforeActionCaption: 'Framing one shared cross-team problem cleanly',
+        afterActionCaption: 'Agreeing on one pilot metric and next test step',
+        recommendedDays: 14,
+      );
+    }
+
+    if (problem.id == 'l4_communication_skills' ||
+        problem.id == 'l4_speak_meetings') {
+      return const ActionPlanTemplateSpec(
+        templateId: 'APT-P001-01',
+        suggestedAction: 'Prepare a three-line focus card and practise answering one client question.',
+        suggestedTimeframeText: 'Before my next client meeting. If none is scheduled, rehearse within seven days.',
+        achievementValidationExample: 'I have a written objective, fact and question, and I have practised pausing and answering one question aloud.',
+        motivationalMessage: 'A few well-chosen cues give you something to return to when the meeting moves quickly.',
+        beforeActionCaption: 'Reviewing meeting notes to pick your key point',
+        afterActionCaption:
+            'Rehearsing your focus cue aloud before the room fills',
+        recommendedDays: 7,
+      );
+    }
+
+    if (problem.category == 'Career Direction') {
+      return const ActionPlanTemplateSpec(
+        templateId: 'APT-CAREER-01',
+        suggestedAction: 'Reach out to one peer or mentor to test a role question and reflect on what energized you this week.',
+        suggestedTimeframeText:
+            'Within the next seven days, before scheduling your next check-in.',
+        achievementValidationExample: 'I have completed one 15-minute chat and written down two insights about what kind of work fits me best.',
+        motivationalMessage: 'Clear evidence and a timeline give you a practical way to explore your next step calmly.',
+        beforeActionCaption: 'Jotting one question before reaching out',
+        afterActionCaption:
+            'Turning one conversation into clearer career direction',
+        recommendedDays: 7,
+      );
+    }
+
+    return const ActionPlanTemplateSpec(
+      templateId: 'APT-GENERAL-01',
+      suggestedAction: 'Practise one small concrete step during my next workday and note how it went.',
+      suggestedTimeframeText: 'Within the next seven days, choosing a calm day and time that fits your week.',
+      achievementValidationExample: 'I completed the step once, noticed what helped most, and recorded one tiny adjustment for next time.',
+      motivationalMessage: 'One small focused step builds real momentum without feeling overwhelming.',
+      beforeActionCaption: 'Reviewing notes before planning your next step',
+      afterActionCaption: 'Locking in your concrete step and success check',
+      recommendedDays: 7,
+    );
+  }
+
+  static CompletionMessageSpec? completionSpecFor(
+    Level4Problem problem,
+    String? selectedGoalId,
+  ) {
+    if (problem.id != 'p002_presenting_senior_leaders') return null;
+    final goals = goalOptionsFor(problem);
+    final defaultGoal = goals.firstWhere(
+      (g) => g.isDefault,
+      orElse: () => goals.first,
+    );
+    final chosen = goals.firstWhere(
+      (g) => g.id == selectedGoalId,
+      orElse: () => defaultGoal,
+    );
+    return switch (chosen.id) {
+      'L4G-P002-01' => const CompletionMessageSpec(
+        templateId: 'APT-P002-01',
+        customOnscreenMessage: 'Save your opening rehearsal as a task if you’d like to come back to it before the presentation.',
+        taskSavedWithoutReminderMessage:
+            'Your opening rehearsal task is saved.',
+        taskSavedWithReminderMessage:
+            'Your opening rehearsal task and reminder are saved.',
+      ),
+      'L4G-P002-03' => const CompletionMessageSpec(
+        templateId: 'APT-P002-03',
+        customOnscreenMessage: 'Save your next presentation practice as a task if you’d like to track it alongside your other actions.',
+        taskSavedWithoutReminderMessage:
+            'Your presentation practice task is saved.',
+        taskSavedWithReminderMessage:
+            'Your presentation practice task and reminder are saved.',
+      ),
+      _ => const CompletionMessageSpec(
+        templateId: 'APT-P002-02',
+        customOnscreenMessage: 'Save your topic practice as a task and add a reminder if you’d like a prompt before the rehearsal.',
+        taskSavedWithoutReminderMessage: 'Your topic practice task is saved.',
+        taskSavedWithReminderMessage:
+            'Your topic practice task and reminder are saved.',
+      ),
+    };
+  }
+
+  static ({List<ToolResource> tools, List<VideoResource> videos})
+  _p002Resources(String goalMappingId) {
+    const cueCardTool = ToolResource(
+      id: 'T-P002-01',
+      title: 'Confident Delivery Cue Card',
+      helpsWith: 'Prepare the opening, a recovery line, and a response for an unknown answer.',
+      durationLabel: '3 min tool',
+      icon: Icons.style_rounded,
+      steps: [
+        'Write the first sentence and mark where to pause.',
+        'Add a short line to restart if you lose your place and a sentence for promising a timed follow-up.',
+        'Rehearse each once.',
+      ],
+      practiceHint: 'Draft your opening sentence, recovery line, and follow-up promise...',
+      templateExample: 'Opening: "The decision needed today is..." | Recovery: "Let me pause and highlight the next point."',
+      expectedOutcome:
+          'A cue card with three lines you can use in the next presentation.',
+    );
+
+    const rehearsalFeedbackTool = ToolResource(
+      id: 'T-P002-02',
+      title: 'Presentation Rehearsal and Feedback Card',
+      helpsWith: 'Give a colleague a clear focus for a short rehearsal.',
+      durationLabel: '4 min tool',
+      icon: Icons.fact_check_outlined,
+      steps: [
+        'Name one skill to practise.',
+        'Present for two minutes and ask the colleague what they heard as the main point and what change would help.',
+        'Repeat using one adjustment.',
+      ],
+      practiceHint: 'Name the one skill and question for your colleague...',
+      templateExample: 'Skill: Lead with the decision. Ask: "What recommendation stood out most?"',
+      expectedOutcome: 'One piece of specific feedback and a second rehearsal with an improvement.',
+    );
+
+    const topicConfidenceMapTool = ToolResource(
+      id: 'T-P002-03',
+      title: 'Topic Confidence Map',
+      helpsWith: 'Pinpoint the topics that trigger nervousness and decide what to practise.',
+      durationLabel: '4 min tool',
+      icon: Icons.map_outlined,
+      steps: [
+        'List three topics you might present.',
+        'Mark what feels clear and what is difficult to explain.',
+        'Choose one difficult point and write a plain-language explanation for a practice run.',
+      ],
+      practiceHint:
+          'Note one difficult topic and your plain-language summary...',
+      templateExample: 'Finance assumptions: explain revenue sensitivity in two plain sentences.',
+      expectedOutcome: 'One priority topic and a short explanation to test with a colleague.',
+    );
+
+    const topicPracticeLadderTool = ToolResource(
+      id: 'T-P002-04',
+      title: 'Topic Practice Ladder',
+      helpsWith: 'Plan a few practice steps that build towards presenting an unfamiliar topic.',
+      durationLabel: '3 min tool',
+      icon: Icons.stairs_rounded,
+      steps: [
+        'Start with a one-minute private rehearsal.',
+        'Repeat for one colleague and invite a follow-up question.',
+        'Then try the revised explanation in a low-stakes team update.',
+      ],
+      practiceHint: 'Plan your three progressive practice moments...',
+      templateExample: 'Step 1: Solo 1-min run | Step 2: Colleague Q&A | Step 3: Team standup.',
+      expectedOutcome:
+          'Three specific practice steps for one challenging topic.',
+    );
+
+    const skillGrowthTrackerTool = ToolResource(
+      id: 'T-P002-05',
+      title: 'Presentation Skill Growth Tracker',
+      helpsWith:
+          'Track a chosen presentation skill across upcoming opportunities.',
+      durationLabel: '4 min tool',
+      icon: Icons.trending_up_rounded,
+      steps: [
+        'Pick one skill and note two occasions to use it.',
+        'After each, record feedback and one change you made.',
+        'Note what you’ll try in a more demanding presentation.',
+      ],
+      practiceHint: 'Choose one skill and two upcoming sessions to log...',
+      templateExample: 'Skill: Pausing before tough questions — try in Tuesday sync and Friday client review.',
+      expectedOutcome: 'A short record of practice, feedback and progress on one career-relevant skill.',
+    );
+
+    const lookConfidentVideo = VideoResource(
+      id: 'V-P002-01',
+      title: 'Look confident in the first 20 seconds',
+      helpsWith: 'Show a speaker pause, look up and open with the audience’s decision and a clear recommendation.',
+      creator: 'ConfiCircle Shorts',
+      durationSeconds: 32,
+      accentColor: Color(0xFF4475D7),
+      thumbnailOverlay: 'Start with the decision',
+      captionCues: [
+        '0:00 — Pause for one calm breath and look up before speaking.',
+        '0:10 — Open with the audience’s decision first, not slide history.',
+        '0:22 — State your clear recommendation in one steady sentence.',
+      ],
+    );
+
+    const recoverPlaceVideo = VideoResource(
+      id: 'V-P002-02',
+      title: 'Recover when you lose your place',
+      helpsWith: 'Show a presenter pause, check a cue card and continue with a short sentence.',
+      creator: 'ConfiCircle Shorts',
+      durationSeconds: 28,
+      accentColor: Color(0xFF173883),
+      thumbnailOverlay: 'Pause and reset',
+      captionCues: [
+        '0:00 — Losing your train of thought happens to experienced speakers.',
+        '0:10 — Pause cleanly instead of filling the gap or restarting.',
+        '0:19 — Check your cue card and deliver the next short sentence.',
+      ],
+    );
+
+    const nervousTopicVideo = VideoResource(
+      id: 'V-P002-03',
+      title: 'Find the bit of the topic that makes you nervous',
+      helpsWith: 'Show a speaker marking the points and questions that are hardest to explain on an unfamiliar slide.',
+      creator: 'ConfiCircle Shorts',
+      durationSeconds: 35,
+      accentColor: Color(0xFFF2432C),
+      thumbnailOverlay: 'What feels hardest to explain?',
+      captionCues: [
+        '0:00 — Highlight the exact slide points that trigger nerves.',
+        '0:12 — Write down the one follow-up question you worry about.',
+        '0:24 — Focus rehearsal there instead of rereading easy slides.',
+      ],
+    );
+
+    const threeStepVideo = VideoResource(
+      id: 'V-P002-04',
+      title: 'Practise an unfamiliar topic in three steps',
+      helpsWith: 'Show a short solo run, a rehearsal with a colleague and a low-stakes team explanation.',
+      creator: 'ConfiCircle Shorts',
+      durationSeconds: 38,
+      accentColor: Color(0xFF4475D7),
+      thumbnailOverlay: 'Build confidence step by step',
+      captionCues: [
+        '0:00 — Step 1: One-minute plain-language solo run.',
+        '0:13 — Step 2: Test clarity with one trusted colleague.',
+        '0:26 — Step 3: Present it once in a low-stakes team update.',
+      ],
+    );
+
+    const feedbackGrowthVideo = VideoResource(
+      id: 'V-P002-05',
+      title: 'Turn presentation feedback into career growth',
+      helpsWith: 'Show a presenter selecting one skill, asking for specific feedback and applying it in the next meeting.',
+      creator: 'ConfiCircle Shorts',
+      durationSeconds: 36,
+      accentColor: Color(0xFF173883),
+      thumbnailOverlay: 'Practise one skill at a time',
+      captionCues: [
+        '0:00 — Pick one observable presentation skill to focus on.',
+        '0:12 — Ask what recommendation landed and where attention dipped.',
+        '0:24 — Apply one concrete adjustment in your very next update.',
+      ],
+    );
+
+    return switch (goalMappingId) {
+      'L4G-P002-01' => const (
+        tools: [
+          cueCardTool,
+          rehearsalFeedbackTool,
+          topicConfidenceMapTool,
+          skillGrowthTrackerTool,
+        ],
+        videos: [
+          lookConfidentVideo,
+          recoverPlaceVideo,
+          nervousTopicVideo,
+          feedbackGrowthVideo,
+        ],
+      ),
+      'L4G-P002-03' => const (
+        tools: [
+          skillGrowthTrackerTool,
+          rehearsalFeedbackTool,
+          cueCardTool,
+          topicPracticeLadderTool,
+        ],
+        videos: [
+          feedbackGrowthVideo,
+          lookConfidentVideo,
+          recoverPlaceVideo,
+          threeStepVideo,
+        ],
+      ),
+      _ => const (
+        tools: [
+          topicConfidenceMapTool,
+          topicPracticeLadderTool,
+          cueCardTool,
+          rehearsalFeedbackTool,
+        ],
+        videos: [
+          nervousTopicVideo,
+          threeStepVideo,
+          lookConfidentVideo,
+          recoverPlaceVideo,
+        ],
+      ),
+    };
   }
 
   static ToolResource findTool(
@@ -908,6 +1749,7 @@ class ToolResource {
     required this.steps,
     required this.practiceHint,
     required this.templateExample,
+    this.expectedOutcome,
   });
 
   final String id;
@@ -918,6 +1760,7 @@ class ToolResource {
   final List<String> steps;
   final String practiceHint;
   final String templateExample;
+  final String? expectedOutcome;
 }
 
 /// Curated YouTube Short item displayed on Screen 016 and played on Screen 018.
@@ -930,6 +1773,7 @@ class VideoResource {
     required this.durationSeconds,
     required this.accentColor,
     required this.captionCues,
+    this.thumbnailOverlay,
   });
 
   final String id;
@@ -939,4 +1783,5 @@ class VideoResource {
   final int durationSeconds;
   final Color accentColor;
   final List<String> captionCues;
+  final String? thumbnailOverlay;
 }

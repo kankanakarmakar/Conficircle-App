@@ -1,330 +1,215 @@
 import 'dart:math' as math;
-import 'dart:ui';
 
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/tour_tokens.dart';
-import 'emotional_avatar.dart';
 
-/// Immersive full-phone-framed reaction overlay shown immediately when a user
-/// selects an answer on scenario questions (`Screen013`–`Screen015`), featuring
-/// a large animated Happy or Sad ConfiCircle avatar popping above the card.
-class AnswerReactionPopup extends StatefulWidget {
-  const AnswerReactionPopup({
+/// Non-blocking, auto-dismissing celebration flashcard overlay shown briefly
+/// (~1.65s) when the user selects the right answer on scenario questions
+/// (`Screen013`–`Screen015`). Contains celebratory flashcard writings only — no
+/// avatar portrait and no navigation buttons.
+class RightAnswerFlashcardOverlay extends StatefulWidget {
+  const RightAnswerFlashcardOverlay({
     super.key,
-    required this.reactionKey,
-    required this.isCorrect,
-    required this.useMale,
+    required this.flashcardKey,
     required this.headline,
-    required this.justification,
-    required this.primaryActionLabel,
-    required this.onPrimaryAction,
-    required this.onReviewOptions,
+    required this.subtitle,
+    required this.onDismissed,
   });
 
-  final String reactionKey;
-  final bool isCorrect;
-  final bool useMale;
+  final String flashcardKey;
   final String headline;
-  final String justification;
-  final String primaryActionLabel;
-  final VoidCallback onPrimaryAction;
-  final VoidCallback onReviewOptions;
+  final String subtitle;
+  final VoidCallback onDismissed;
 
   @override
-  State<AnswerReactionPopup> createState() => _AnswerReactionPopupState();
+  State<RightAnswerFlashcardOverlay> createState() =>
+      _RightAnswerFlashcardOverlayState();
 }
 
-class _AnswerReactionPopupState extends State<AnswerReactionPopup>
-    with TickerProviderStateMixin {
-  late final AnimationController _enterController;
-  late final AnimationController _burstController;
+class _RightAnswerFlashcardOverlayState
+    extends State<RightAnswerFlashcardOverlay>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
 
   @override
   void initState() {
     super.initState();
-    _enterController = AnimationController(
+    _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 360),
-    )..forward();
-    _burstController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 950),
-    )..forward();
+      duration: const Duration(milliseconds: 1650),
+    )..addStatusListener(_onStatus);
+    _controller.forward();
+  }
+
+  void _onStatus(AnimationStatus status) {
+    if (status == AnimationStatus.completed && mounted) {
+      widget.onDismissed();
+    }
   }
 
   @override
-  void didUpdateWidget(covariant AnswerReactionPopup oldWidget) {
+  void didUpdateWidget(covariant RightAnswerFlashcardOverlay oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.reactionKey != widget.reactionKey) {
-      _enterController.forward(from: 0);
-      _burstController.forward(from: 0);
+    if (oldWidget.flashcardKey != widget.flashcardKey) {
+      _controller.forward(from: 0);
     }
   }
 
   @override
   void dispose() {
-    _enterController.dispose();
-    _burstController.dispose();
+    _controller.removeStatusListener(_onStatus);
+    _controller.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final isHappy = widget.isCorrect;
-    final accentColor = isHappy ? AppColors.lightBlue : AppColors.coralRed;
-    final tintColor = isHappy
-        ? const Color(0xFFEDF5FF)
-        : const Color(0xFFFFF2F0);
+    return IgnorePointer(
+      child: AnimatedBuilder(
+        animation: _controller,
+        builder: (context, _) {
+          final t = _controller.value;
 
-    return AnimatedBuilder(
-      animation: Listenable.merge([_enterController, _burstController]),
-      builder: (context, _) {
-        final fadeT = Curves.easeOutCubic.transform(_enterController.value);
-        final cardScale =
-            0.74 + 0.26 * Curves.easeOutBack.transform(_enterController.value);
+          // Fade in quickly (0..0.16), hold crisply, then fade out gracefully (0.78..1.0).
+          final double opacity;
+          if (t < 0.16) {
+            opacity = Curves.easeOutCubic.transform(t / 0.16);
+          } else if (t > 0.78) {
+            opacity = 1.0 - Curves.easeInCubic.transform((t - 0.78) / 0.22);
+          } else {
+            opacity = 1.0;
+          }
 
-        return Stack(
-          fit: StackFit.expand,
-          children: [
-            // Frosted navy scrim covering the walkthrough screen
-            GestureDetector(
-              onTap: widget.onReviewOptions,
-              child: BackdropFilter(
-                filter: ImageFilter.blur(
-                  sigmaX: 6.5 * fadeT,
-                  sigmaY: 6.5 * fadeT,
-                ),
-                child: Container(
-                  color: const Color(0xFF0E1B3B)
-                      .withValues(alpha: 0.56 * fadeT),
-                ),
-              ),
-            ),
+          // Pop scale in with subtle celebratory float.
+          final double scale;
+          if (t < 0.22) {
+            scale = 0.66 + 0.34 * Curves.easeOutBack.transform(t / 0.22);
+          } else if (t > 0.78) {
+            scale =
+                1.0 - 0.06 * Curves.easeInCubic.transform((t - 0.78) / 0.22);
+          } else {
+            scale = 1.0;
+          }
 
-            // Centered immersive reaction modal card
-            Center(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 26),
-                child: Opacity(
-                  opacity: fadeT.clamp(0.0, 1.0),
-                  child: Transform.scale(
-                    scale: cardScale,
+          final floatDy = -12.0 * math.sin((t.clamp(0.0, 1.0)) * math.pi * 0.5);
+
+          return Center(
+            child: Opacity(
+              opacity: opacity.clamp(0.0, 1.0),
+              child: Transform.translate(
+                offset: Offset(0, floatDy),
+                child: Transform.scale(
+                  scale: scale,
+                  child: SizedBox(
+                    width: 320,
+                    height: 230,
                     child: Stack(
+                      alignment: Alignment.center,
                       clipBehavior: Clip.none,
-                      alignment: Alignment.topCenter,
                       children: [
-                        // Card body
-                        Container(
-                          width: double.infinity,
-                          decoration: BoxDecoration(
-                            color: AppColors.white,
-                            borderRadius: BorderRadius.circular(28),
-                            border: Border.all(
-                              color: accentColor.withValues(alpha: 0.55),
-                              width: 2.0,
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: accentColor.withValues(alpha: 0.28),
-                                blurRadius: 28,
-                                offset: const Offset(0, 14),
-                              ),
-                              BoxShadow(
-                                color: const Color(0xFF0E1B3B)
-                                    .withValues(alpha: 0.24),
-                                blurRadius: 24,
-                                offset: const Offset(0, 12),
-                              ),
-                            ],
-                          ),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(26),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                // Subtle tinted top arch band behind avatar base
-                                Container(
-                                  width: double.infinity,
-                                  height: 82,
-                                  decoration: BoxDecoration(
-                                    gradient: LinearGradient(
-                                      begin: Alignment.topCenter,
-                                      end: Alignment.bottomCenter,
-                                      colors: [tintColor, AppColors.white],
-                                    ),
-                                  ),
-                                ),
-                                Padding(
-                                  padding: const EdgeInsets.fromLTRB(
-                                    22,
-                                    6,
-                                    22,
-                                    20,
-                                  ),
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      // Status chip badge
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 12,
-                                          vertical: 5,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: isHappy
-                                              ? AppColors.darkBlue
-                                              : AppColors.coralRed,
-                                          borderRadius: BorderRadius.circular(
-                                            999,
-                                          ),
-                                        ),
-                                        child: Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            Icon(
-                                              isHappy
-                                                  ? Icons.check_circle_rounded
-                                                  : Icons
-                                                        .lightbulb_outline_rounded,
-                                              size: 14,
-                                              color: AppColors.white,
-                                            ),
-                                            const SizedBox(width: 5),
-                                            Text(
-                                              isHappy
-                                                  ? 'Spot on!'
-                                                  : 'Learning moment',
-                                              style: const TextStyle(
-                                                fontFamily:
-                                                    TourTypography.sansFamily,
-                                                fontSize: 11.5,
-                                                fontWeight: FontWeight.w700,
-                                                letterSpacing: 0.3,
-                                                color: AppColors.white,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                      const SizedBox(height: 12),
-
-                                      Text(
-                                        widget.headline,
-                                        textAlign: TextAlign.center,
-                                        style: TextStyle(
-                                          fontFamily: TourTypography.sansFamily,
-                                          fontSize: 20,
-                                          fontWeight: FontWeight.w700,
-                                          height: 1.18,
-                                          color: isHappy
-                                              ? AppColors.nearBlackText
-                                              : AppColors.coralRed,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 8),
-
-                                      Text(
-                                        widget.justification,
-                                        textAlign: TextAlign.center,
-                                        style: const TextStyle(
-                                          fontFamily: TourTypography.sansFamily,
-                                          fontSize: 14,
-                                          height: 1.42,
-                                          color: Color(0xFF3E4E6C),
-                                        ),
-                                      ),
-                                      const SizedBox(height: 20),
-
-                                      // Primary CTA button
-                                      SizedBox(
-                                        width: double.infinity,
-                                        height: 50,
-                                        child: ElevatedButton(
-                                          style: ElevatedButton.styleFrom(
-                                            backgroundColor: AppColors.darkBlue,
-                                            foregroundColor: AppColors.white,
-                                            elevation: 0,
-                                            shape: RoundedRectangleBorder(
-                                              borderRadius:
-                                                  BorderRadius.circular(25),
-                                            ),
-                                          ),
-                                          onPressed: widget.onPrimaryAction,
-                                          child: Row(
-                                            mainAxisAlignment:
-                                                MainAxisAlignment.center,
-                                            children: [
-                                              Text(
-                                                widget.primaryActionLabel,
-                                                style: const TextStyle(
-                                                  fontFamily:
-                                                      TourTypography.sansFamily,
-                                                  fontSize: 15.5,
-                                                  fontWeight: FontWeight.w600,
-                                                ),
-                                              ),
-                                              const SizedBox(width: 8),
-                                              const Icon(
-                                                Icons.arrow_forward_rounded,
-                                                size: 18,
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(height: 6),
-
-                                      TextButton(
-                                        onPressed: widget.onReviewOptions,
-                                        child: const Text(
-                                          'Review options',
-                                          style: TextStyle(
-                                            fontFamily:
-                                                TourTypography.sansFamily,
-                                            fontSize: 13.5,
-                                            fontWeight: FontWeight.w600,
-                                            color: Color(0xFF5A6D8F),
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
+                        // Radial golden/coral sparkle burst behind flashcard
+                        Positioned.fill(
+                          child: CustomPaint(
+                            painter: _SparkleFlashPainter(progress: t),
                           ),
                         ),
 
-                        // Large open Happy / Sad portrait overflowing top edge (no dark circle)
-                        Positioned(
-                          top: -86,
-                          child: SizedBox(
-                            width: 224,
-                            height: 176,
-                            child: Stack(
-                              alignment: Alignment.bottomCenter,
-                              clipBehavior: Clip.none,
-                              children: [
-                                Positioned.fill(
-                                  child: CustomPaint(
-                                    painter: _PopupAuraPainter(
-                                      progress: _burstController.value,
-                                      isHappy: isHappy,
+                        // Compact celebratory flashcard writing (no nav buttons)
+                        Container(
+                          margin: const EdgeInsets.symmetric(horizontal: 14),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 24,
+                            vertical: 18,
+                          ),
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [Color(0xF5173883), Color(0xF22750AE)],
+                            ),
+                            borderRadius: BorderRadius.circular(24),
+                            border: Border.all(
+                              color: TourColors.sparkleGold.withValues(
+                                alpha: 0.78,
+                              ),
+                              width: 1.8,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: AppColors.darkBlue.withValues(
+                                  alpha: 0.34,
+                                ),
+                                blurRadius: 26,
+                                offset: const Offset(0, 10),
+                              ),
+                              BoxShadow(
+                                color: TourColors.sparkleGold.withValues(
+                                  alpha: 0.26,
+                                ),
+                                blurRadius: 18,
+                                spreadRadius: 2,
+                              ),
+                            ],
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.auto_awesome_rounded,
+                                    size: 22,
+                                    color: TourColors.sparkleGold,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Flexible(
+                                    child: Text(
+                                      widget.headline,
+                                      textAlign: TextAlign.center,
+                                      style: const TextStyle(
+                                        fontFamily:
+                                            TourTypography.handwrittenFamily,
+                                        fontSize: 38,
+                                        fontWeight: FontWeight.w700,
+                                        height: 1.0,
+                                        color: AppColors.white,
+                                        shadows: [
+                                          Shadow(
+                                            color: Color(0x550B1633),
+                                            blurRadius: 8,
+                                            offset: Offset(0, 3),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  const Icon(
+                                    Icons.auto_awesome_rounded,
+                                    size: 20,
+                                    color: AppColors.coralRed,
+                                  ),
+                                ],
+                              ),
+                              if (widget.subtitle.isNotEmpty) ...[
+                                const SizedBox(height: 6),
+                                Text(
+                                  widget.subtitle,
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontFamily: TourTypography.sansFamily,
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.white.withValues(
+                                      alpha: 0.94,
                                     ),
                                   ),
                                 ),
-                                EmotionalAvatar(
-                                  emotion: isHappy
-                                      ? AvatarEmotion.happy
-                                      : AvatarEmotion.sad,
-                                  useMale: widget.useMale,
-                                  size: 148,
-                                  openPortrait: true,
-                                ),
                               ],
-                            ),
+                            ],
                           ),
                         ),
                       ],
@@ -333,85 +218,96 @@ class _AnswerReactionPopupState extends State<AnswerReactionPopup>
                 ),
               ),
             ),
-          ],
-        );
-      },
+          );
+        },
+      ),
     );
   }
 }
 
-class _PopupAuraPainter extends CustomPainter {
-  _PopupAuraPainter({required this.progress, required this.isHappy});
+class _SparkleFlashPainter extends CustomPainter {
+  _SparkleFlashPainter({required this.progress});
 
   final double progress;
-  final bool isHappy;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final c = Offset(size.width * 0.5, size.height * 0.56);
-    final burst = Curves.easeOutCubic.transform(progress.clamp(0.0, 1.0));
-    final fade = (1.0 - progress * 0.65).clamp(0.22, 1.0);
-
-    // Soft pastel glow behind open portrait (zero dark frame)
-    canvas.drawCircle(
-      c,
-      64,
-      Paint()
-        ..color = (isHappy ? const Color(0xFFDCEBFF) : const Color(0xFFFFE5E0))
-            .withValues(alpha: 0.72),
+    final c = Offset(size.width * 0.5, size.height * 0.5);
+    final burst = Curves.easeOutCubic.transform(
+      (progress * 1.35).clamp(0.0, 1.0),
     );
+    final particleAlpha = progress < 0.72
+        ? 0.92
+        : (1.0 - (progress - 0.72) / 0.28).clamp(0.0, 1.0) * 0.92;
 
-    // Expanding subtle celebratory / empathy halo ring
-    canvas.drawCircle(
-      c,
-      64 + 18 * burst,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.4 * (1.0 - burst * 0.5)
-        ..color = (isHappy ? AppColors.lightBlue : AppColors.coralRed)
-            .withValues(alpha: 0.35 * (1.0 - burst)),
-    );
+    // Expanding warm golden celebration ring
+    if (burst < 0.95) {
+      canvas.drawCircle(
+        c,
+        74 + 54 * burst,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.6 * (1.0 - burst * 0.7)
+          ..color = TourColors.sparkleGold.withValues(
+            alpha: (0.42 * (1.0 - burst)).clamp(0.0, 1.0),
+          ),
+      );
+    }
 
-    if (isHappy) {
-      const confetti =
-          <(double angle, double radiusMul, Color color, double r)>[
-            (-math.pi * 0.85, 0.44, AppColors.coralRed, 5.2),
-            (-math.pi * 0.65, 0.49, AppColors.lightBlue, 4.4),
-            (-math.pi * 0.36, 0.50, Color(0xFFF6C445), 5.0),
-            (-math.pi * 0.16, 0.44, AppColors.coralRed, 4.6),
-            (math.pi * 0.10, 0.47, AppColors.lightBlue, 4.2),
-            (math.pi * 0.88, 0.46, Color(0xFFF6C445), 4.8),
-          ];
-      for (final item in confetti) {
-        final dist = size.width * (0.36 + item.$2 * 0.16 * burst);
-        final pos =
-            c + Offset(math.cos(item.$1) * dist, math.sin(item.$1) * dist);
-        canvas.drawCircle(
-          pos,
-          item.$4 * (0.65 + 0.35 * (1.0 - burst * 0.3)),
-          Paint()..color = item.$3.withValues(alpha: fade),
-        );
-      }
-    } else {
-      const droplets = <(double angle, Color color, double r)>[
-        (-math.pi * 0.78, AppColors.coralRed, 4.0),
-        (-math.pi * 0.22, AppColors.lightBlue, 3.8),
-        (math.pi * 0.14, AppColors.coralRed, 3.4),
-        (math.pi * 0.84, AppColors.darkGreyText, 3.6),
-      ];
-      for (final d in droplets) {
-        final dist = size.width * (0.38 + 0.08 * burst);
-        final pos = c + Offset(math.cos(d.$1) * dist, math.sin(d.$1) * dist);
-        canvas.drawCircle(
-          pos,
-          d.$3,
-          Paint()..color = d.$2.withValues(alpha: fade * 0.78),
-        );
+    const specs =
+        <(double angle, double radiusMul, Color color, double size, bool star)>[
+          (-math.pi * 0.90, 0.44, TourColors.sparkleGold, 7.0, true),
+          (-math.pi * 0.74, 0.48, AppColors.coralRed, 4.6, false),
+          (-math.pi * 0.54, 0.42, TourColors.sparkleGold, 6.2, true),
+          (-math.pi * 0.30, 0.46, AppColors.lightBlue, 4.8, false),
+          (-math.pi * 0.12, 0.49, TourColors.sparkleGold, 7.5, true),
+          (math.pi * 0.10, 0.48, AppColors.coralRed, 4.8, false),
+          (math.pi * 0.32, 0.43, TourColors.sparkleGold, 6.4, true),
+          (math.pi * 0.62, 0.45, AppColors.lightBlue, 4.5, false),
+          (math.pi * 0.84, 0.47, TourColors.sparkleGold, 6.8, true),
+          (math.pi * 0.96, 0.42, AppColors.coralRed, 4.4, false),
+        ];
+
+    for (final s in specs) {
+      final distX = size.width * (0.31 + s.$2 * 0.20 * burst);
+      final distY = size.height * (0.28 + s.$2 * 0.22 * burst);
+      final pos = Offset(
+        c.dx + math.cos(s.$1) * distX,
+        c.dy + math.sin(s.$1) * distY,
+      );
+      final paint = Paint()..color = s.$3.withValues(alpha: particleAlpha);
+
+      if (s.$5) {
+        final twinkle =
+            0.75 + 0.35 * math.sin(progress * math.pi * 5.0 + s.$1 * 2.0);
+        _drawFourPointStar(canvas, pos, s.$4 * twinkle, paint);
+      } else {
+        canvas.drawCircle(pos, s.$4 * (0.85 + 0.2 * burst), paint);
       }
     }
   }
 
+  void _drawFourPointStar(
+    Canvas canvas,
+    Offset center,
+    double radius,
+    Paint paint,
+  ) {
+    final inner = radius * 0.34;
+    final path = Path()
+      ..moveTo(center.dx, center.dy - radius)
+      ..lineTo(center.dx + inner, center.dy - inner)
+      ..lineTo(center.dx + radius, center.dy)
+      ..lineTo(center.dx + inner, center.dy + inner)
+      ..lineTo(center.dx, center.dy + radius)
+      ..lineTo(center.dx - inner, center.dy + inner)
+      ..lineTo(center.dx - radius, center.dy)
+      ..lineTo(center.dx - inner, center.dy - inner)
+      ..close();
+    canvas.drawPath(path, paint);
+  }
+
   @override
-  bool shouldRepaint(covariant _PopupAuraPainter oldDelegate) =>
-      oldDelegate.progress != progress || oldDelegate.isHappy != isHappy;
+  bool shouldRepaint(covariant _SparkleFlashPainter oldDelegate) =>
+      oldDelegate.progress != progress;
 }

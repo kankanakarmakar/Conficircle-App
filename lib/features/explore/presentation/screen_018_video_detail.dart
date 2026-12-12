@@ -316,39 +316,60 @@ class _Screen018VideoDetailState extends ConsumerState<Screen018VideoDetail>
 
                             // Tap-to-play/pause center button
                             Center(
-                              child: Semantics(
-                                button: true,
-                                label: _isPlaying
-                                    ? 'Pause video'
-                                    : 'Play video',
-                                child: GestureDetector(
-                                  onTap: () => _togglePlayPause(maxSec),
-                                  child: Container(
-                                    width: 68,
-                                    height: 68,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: AppColors.white.withValues(
-                                        alpha: _isPlaying ? 0.18 : 0.92,
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  if (video.thumbnailOverlay != null &&
+                                      video.thumbnailOverlay!.isNotEmpty) ...[
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 14,
+                                        vertical: 7,
                                       ),
-                                      border: Border.all(
+                                      decoration: BoxDecoration(
                                         color: AppColors.white.withValues(
-                                          alpha: 0.60,
+                                          alpha: 0.16,
                                         ),
-                                        width: 1.8,
+                                        borderRadius: BorderRadius.circular(14),
+                                        border: Border.all(
+                                          color: AppColors.white.withValues(
+                                            alpha: 0.35,
+                                          ),
+                                        ),
+                                      ),
+                                      child: Text(
+                                        video.thumbnailOverlay!,
+                                        textAlign: TextAlign.center,
+                                        style: const TextStyle(
+                                          fontFamily: TourTypography.sansFamily,
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w700,
+                                          color: AppColors.white,
+                                        ),
                                       ),
                                     ),
-                                    child: Icon(
-                                      _isPlaying
-                                          ? Icons.pause_rounded
-                                          : Icons.play_arrow_rounded,
-                                      size: 36,
-                                      color: _isPlaying
-                                          ? AppColors.white
-                                          : AppColors.nearBlackText,
+                                    const SizedBox(height: 14),
+                                  ],
+                                  Semantics(
+                                    button: true,
+                                    label: _isPlaying
+                                        ? 'Pause video'
+                                        : 'Play video',
+                                    child: GestureDetector(
+                                      onTap: () => _togglePlayPause(maxSec),
+                                      child: Container(
+                                        width: 68,
+                                        height: 68,
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          color: _isPlaying
+                                              ? AppColors.white
+                                              : AppColors.nearBlackText,
+                                        ),
+                                      ),
                                     ),
                                   ),
-                                ),
+                                ],
                               ),
                             ),
 

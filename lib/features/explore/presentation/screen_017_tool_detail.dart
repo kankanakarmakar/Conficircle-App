@@ -255,6 +255,59 @@ class _Screen017ToolDetailState extends ConsumerState<Screen017ToolDetail> {
                           ],
                           const SizedBox(height: 8),
 
+                          if (tool.expectedOutcome != null &&
+                              tool.expectedOutcome!.isNotEmpty) ...[
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.all(14),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFE7F2FB),
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                  color: AppColors.lightBlue.withValues(
+                                    alpha: 0.45,
+                                  ),
+                                ),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Row(
+                                    children: [
+                                      Icon(
+                                        Icons.verified_outlined,
+                                        size: 15,
+                                        color: AppColors.darkBlue,
+                                      ),
+                                      SizedBox(width: 6),
+                                      Text(
+                                        'EXPECTED OUTCOME',
+                                        style: TextStyle(
+                                          fontFamily: TourTypography.sansFamily,
+                                          fontSize: 10.5,
+                                          fontWeight: FontWeight.w700,
+                                          letterSpacing: 1.0,
+                                          color: AppColors.darkBlue,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 5),
+                                  Text(
+                                    tool.expectedOutcome!,
+                                    style: const TextStyle(
+                                      fontFamily: TourTypography.sansFamily,
+                                      fontSize: 13.4,
+                                      height: 1.38,
+                                      color: AppColors.nearBlackText,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                          ],
+
                           const Text(
                             'Try drafting your own version',
                             style: TextStyle(

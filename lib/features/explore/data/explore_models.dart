@@ -30,6 +30,12 @@ class Level4Problem {
     required this.artStyle,
     this.topicIcon = Icons.lightbulb_outline_rounded,
     this.hasScreen012 = true,
+    this.problemCode,
+    this.level1Area,
+    this.level3Area,
+    this.problemTitle,
+    this.introduction,
+    this.goalQuestion = 'What do you want?',
   });
 
   final String id;
@@ -41,6 +47,12 @@ class Level4Problem {
   final ProblemArtStyle artStyle;
   final IconData topicIcon;
   final bool hasScreen012;
+  final String? problemCode;
+  final String? level1Area;
+  final String? level3Area;
+  final String? problemTitle;
+  final String? introduction;
+  final String goalQuestion;
 
   List<int> get stepNumbers => hasScreen012
       ? const [12, 13, 14, 15, 16, 19, 20, 21]
@@ -107,6 +119,23 @@ abstract final class ProblemCatalog {
       artStyle: ProblemArtStyle.signpostDesk,
       topicIcon: Icons.explore_rounded,
       hasScreen012: true,
+    ),
+    Level4Problem(
+      id: 'p002_presenting_senior_leaders',
+      problemCode: 'P002',
+      level1Area: 'Work & Career',
+      category: 'Communication',
+      level3Area: 'Managing nervousness in high-stakes work situations',
+      problemTitle: 'Presenting to senior clients or leaders',
+      statement: 'I am extremely afraid and tremble before presenting in front of senior clients or the leadership team.',
+      introduction: 'Presenting to senior clients or leaders can feel intimidating. Choose what you want to achieve, then practise with workplace scenarios and explore resources that fit your goal.',
+      takeaway: 'A clear goal helps you choose what to practise before your next presentation.',
+      durationLabel: '6 min',
+      baseLikes: 384,
+      artStyle: ProblemArtStyle.teamCommunication,
+      topicIcon: Icons.present_to_all_rounded,
+      hasScreen012: true,
+      goalQuestion: 'What would you like to achieve?',
     ),
     Level4Problem(
       id: 'l4_manage_stress',
@@ -586,6 +615,9 @@ class WalkthroughSessionState {
     this.actionDate,
     this.actionTimeLabel = '3:00 PM',
     this.actionSuccess = '',
+    this.reminderEnabled = false,
+    this.taskSaved = false,
+    this.savedConfirmationMessage,
   });
 
   final String? selectedGoalId;
@@ -596,6 +628,9 @@ class WalkthroughSessionState {
   final DateTime? actionDate;
   final String? actionTimeLabel;
   final String actionSuccess;
+  final bool reminderEnabled;
+  final bool taskSaved;
+  final String? savedConfirmationMessage;
 
   WalkthroughSessionState copyWith({
     String? selectedGoalId,
@@ -608,6 +643,10 @@ class WalkthroughSessionState {
     String? actionTimeLabel,
     bool clearActionTime = false,
     String? actionSuccess,
+    bool? reminderEnabled,
+    bool? taskSaved,
+    String? savedConfirmationMessage,
+    bool clearSavedConfirmation = false,
   }) {
     return WalkthroughSessionState(
       selectedGoalId: selectedGoalId ?? this.selectedGoalId,
@@ -620,6 +659,11 @@ class WalkthroughSessionState {
           ? null
           : (actionTimeLabel ?? this.actionTimeLabel),
       actionSuccess: actionSuccess ?? this.actionSuccess,
+      reminderEnabled: reminderEnabled ?? this.reminderEnabled,
+      taskSaved: taskSaved ?? this.taskSaved,
+      savedConfirmationMessage: clearSavedConfirmation
+          ? null
+          : (savedConfirmationMessage ?? this.savedConfirmationMessage),
     );
   }
 }
@@ -700,6 +744,34 @@ class WalkthroughSessionMapNotifier
         clearActionTime: clearActionTime,
         actionSuccess: actionSuccess,
       ),
+    };
+  }
+
+  void setReminderEnabled({required String problemId, required bool enabled}) {
+    final current = state[problemId] ?? const WalkthroughSessionState();
+    state = {...state, problemId: current.copyWith(reminderEnabled: enabled)};
+  }
+
+  void markTaskSaved({
+    required String problemId,
+    required String confirmationMessage,
+  }) {
+    final current = state[problemId] ?? const WalkthroughSessionState();
+    state = {
+      ...state,
+      problemId: current.copyWith(
+        taskSaved: true,
+        savedConfirmationMessage: confirmationMessage,
+      ),
+    };
+  }
+
+  void clearSavedConfirmation(String problemId) {
+    final current = state[problemId];
+    if (current == null || current.savedConfirmationMessage == null) return;
+    state = {
+      ...state,
+      problemId: current.copyWith(clearSavedConfirmation: true),
     };
   }
 

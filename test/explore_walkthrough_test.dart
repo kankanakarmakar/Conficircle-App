@@ -206,14 +206,12 @@ void main() {
           .dy;
       final optDBeforeBottom = tester.getBottomLeft(optDFinder).dy;
 
-      // Tap wrong option B directly -> immediately opens immersive Sad popup
+      // Tap wrong option B directly -> NO avatar popup; inline Sad feedback appears right away
       await tester.tap(optBFinder);
       await tester.pump(const Duration(milliseconds: 450));
 
-      expect(find.byType(AnswerReactionPopup), findsOneWidget);
-      await tester.tap(find.text('Review options'));
-      await tester.pump(const Duration(milliseconds: 250));
-      expect(find.byType(AnswerReactionPopup), findsNothing);
+      expect(find.byType(RightAnswerFlashcardOverlay), findsNothing);
+      expect(find.text('Review options'), findsNothing);
 
       // Options remain anchored (not pushed upwards or shifted)
       final optAAfterTop = tester
@@ -250,17 +248,19 @@ void main() {
       expect(find.text('Question 1 of 3'), findsOneWidget);
       expect(find.text('Next'), findsOneWidget);
 
-      // Advance to Screen 014 ("Question 2 of 3"): single-tap best option B -> Happy popup
+      // Advance to Screen 014 ("Question 2 of 3"): single-tap best option -> celebratory flashcard appears then auto-dismisses
       await tester.tap(find.text('Next'));
       await tester.pumpAndSettle();
       expect(find.text('Question 2 of 3'), findsOneWidget);
       expect(find.byType(InteractiveLikeButton), findsNothing);
       await tester.tap(find.textContaining('Map concrete examples'));
-      await tester.pump(const Duration(milliseconds: 450));
+      await tester.pump(const Duration(milliseconds: 350));
 
-      expect(find.byType(AnswerReactionPopup), findsOneWidget);
-      await tester.tap(find.text('Review options'));
-      await tester.pump(const Duration(milliseconds: 250));
+      expect(find.byType(RightAnswerFlashcardOverlay), findsOneWidget);
+      expect(find.text('Very Good!'), findsOneWidget);
+      expect(find.text('Next Question'), findsNothing);
+      await tester.pump(const Duration(milliseconds: 1600));
+      expect(find.byType(RightAnswerFlashcardOverlay), findsNothing);
 
       final q2Avatar = tester.widget<EmotionalAvatar>(
         find.byType(EmotionalAvatar).first,
@@ -268,16 +268,19 @@ void main() {
       expect(q2Avatar.emotion, AvatarEmotion.happy);
       expect(q2Avatar.useMale, s12Avatar.useMale);
 
-      // Advance to Screen 015 ("Question 3 of 3"): single-tap option C -> popup advances via CTA
+      // Advance to Screen 015 ("Question 3 of 3"): single-tap option C -> celebration auto-fades, tap bottom Next
       await tester.tap(find.text('Next'));
       await tester.pumpAndSettle();
       expect(find.text('Question 3 of 3'), findsOneWidget);
       await tester.tap(find.textContaining('Ask someone in that role'));
-      await tester.pump(const Duration(milliseconds: 450));
-      expect(find.byType(AnswerReactionPopup), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.byType(RightAnswerFlashcardOverlay), findsOneWidget);
+      expect(find.text("You're Doing Great!"), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 1600));
+      expect(find.byType(RightAnswerFlashcardOverlay), findsNothing);
 
-      // Advance from Q3 popup straight to Screen 016 ("Tools & Videos")
-      await tester.tap(find.text('Tools & Videos'));
+      // Advance from Screen 015 to Screen 016 ("Tools & Videos") via bottom Next
+      await tester.tap(find.text('Next'));
       await tester.pumpAndSettle();
       expect(find.text('Tools & Videos'), findsOneWidget);
 
@@ -326,6 +329,195 @@ void main() {
       await tester.pump(const Duration(milliseconds: 350));
       await tester.pump(const Duration(milliseconds: 950));
       expect(find.byType(Screen010ExploreHome), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'P002 walkthrough renders workbook copy across Screen 011 to 021 including shuffled options, resources, plan guidance, and task+reminder save',
+    (tester) async {
+      tester.view.physicalSize = const Size(393, 852);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp.router(routerConfig: _buildExploreRouter()),
+        ),
+      );
+      await tester.pump();
+
+      // P002 sits at Display Order 2 on Screen 010
+      final p002Statement = find.text(
+        'I am extremely afraid and tremble before presenting in front of senior clients or the leadership team.',
+      );
+      expect(p002Statement, findsOneWidget);
+      await tester.tap(p002Statement);
+      await tester.pumpAndSettle();
+
+      // Screen 011 shows Introduction + Key Takeaway + 7 dots
+      expect(find.byType(Screen011ProblemIntro), findsOneWidget);
+      expect(
+        find.text(
+          'Presenting to senior clients or leaders can feel intimidating. Choose what you want to achieve, then practise with workplace scenarios and explore resources that fit your goal.',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.text(
+          'A clear goal helps you choose what to practise before your next presentation.',
+        ),
+        findsOneWidget,
+      );
+
+      // Next -> Screen 012 ("What would you like to achieve?") with default P002-G02 selected
+      await tester.tap(find.text('Next'));
+      await tester.pumpAndSettle();
+      expect(find.text('What would you like to achieve?'), findsOneWidget);
+
+      // Select P002-G01 ("Make a confident impression") and continue to Q1
+      await tester.tap(
+        find.text(
+          'I want to come across as confident when I present to senior clients or the leadership team.',
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 120));
+      await tester.tap(find.text('Next'));
+      await tester.pumpAndSettle();
+
+      // Q1 (Q-P002-01) best answer -> brief Awesome! flashcard, no nav buttons on flashcard
+      expect(find.text('Question 1 of 3'), findsOneWidget);
+      await tester.tap(
+        find.text(
+          'Pause, look up and state the decision and your recommendation.',
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.byType(RightAnswerFlashcardOverlay), findsOneWidget);
+      expect(find.text('Awesome!'), findsOneWidget);
+      expect(find.text('Next Question'), findsNothing);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Next'));
+      await tester.pumpAndSettle();
+
+      // Q2 (Q-P002-02)
+      expect(find.text('Question 2 of 3'), findsOneWidget);
+      await tester.tap(
+        find.text(
+          'Pause, glance at your notes and state the next point in a short sentence.',
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Next'));
+      await tester.pumpAndSettle();
+
+      // Q3 (Q-P002-03, Fixed Option Order = true -> Option A)
+      expect(find.text('Question 3 of 3'), findsOneWidget);
+      await tester.tap(
+        find.text(
+          'State what you can confirm and say when you’ll follow up with the number.',
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Next'));
+      await tester.pumpAndSettle();
+
+      // Screen 016 -> 4 tools + 4 videos in 2x2 grid format
+      expect(find.text('Confident Delivery Cue Card'), findsOneWidget);
+      expect(
+        find.text('Presentation Rehearsal and Feedback Card'),
+        findsOneWidget,
+      );
+      expect(find.text('Topic Confidence Map'), findsOneWidget);
+      expect(find.text('Presentation Skill Growth Tracker'), findsOneWidget);
+      expect(
+        find.text('Look confident in the first 20 seconds'),
+        findsOneWidget,
+      );
+      expect(find.text('Recover when you lose your place'), findsOneWidget);
+      expect(
+        find.text('Find the bit of the topic that makes you nervous'),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Turn presentation feedback into career growth'),
+        findsOneWidget,
+      );
+      // All 4 tools & 4 videos fit on one screen (bottom tile is above Next button)
+      final lastVideoBottom = tester
+          .getBottomLeft(
+            find.text('Turn presentation feedback into career growth'),
+          )
+          .dy;
+      final nextTop = tester.getTopLeft(find.text('Next')).dy;
+      expect(lastVideoBottom, lessThan(nextTop));
+
+      // Verify Tool sub-screen shows Expected Outcome
+      await tester.tap(find.text('Confident Delivery Cue Card'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          'A cue card with three lines you can use in the next presentation.',
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+      await tester.pumpAndSettle();
+
+      // Verify Video sub-screen displays Thumbnail Overlay pill
+      await tester.tap(find.text('Look confident in the first 20 seconds'));
+      await tester.pumpAndSettle();
+      expect(find.text('Start with the decision'), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+      await tester.pumpAndSettle();
+
+      // Screen 019 -> Interactive Before -> After Action Plan flow (zero IDs shown)
+      await tester.tap(find.text('Next'));
+      await tester.pumpAndSettle();
+      expect(find.text('PLANNING YOUR NEXT STEP'), findsOneWidget);
+      expect(
+        find.text(
+          'A short rehearsal gives you a clear first line to come back to, even when you’re nervous.',
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.textContaining('Suggested: Rehearse a 20-second'));
+      await tester.pumpAndSettle();
+      expect(find.text('ACTION SET'), findsOneWidget);
+      await tester.tap(find.text('Within 7 days'));
+      await tester.pump();
+      await tester.tap(find.textContaining('Use example: I can state'));
+      await tester.pump();
+      await tester.tap(find.text('Next'));
+      await tester.pumpAndSettle();
+
+      // Screen 020 -> Interactive Review & Readiness check -> Screen 021
+      expect(find.text('Review Your\nAction Plan'), findsOneWidget);
+      await tester.tap(find.text('This plan feels realistic and ready to try'));
+      await tester.pump();
+      await tester.tap(find.text('Next'));
+      await tester.pumpAndSettle();
+
+      // Screen 021 -> custom message + toggle reminder + sign-in dialog + confirmation back on Screen 011
+      expect(
+        find.text(
+          'Save your opening rehearsal as a task if you’d like to come back to it before the presentation.',
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.byType(Switch));
+      await tester.pump();
+      await tester.tap(find.text('Sign in & Save as a task'));
+      await tester.pumpAndSettle();
+      expect(find.text('Sign in & Save'), findsOneWidget);
+      await tester.tap(find.text('Sign in & Save'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(Screen011ProblemIntro), findsOneWidget);
+      expect(
+        find.text('Your opening rehearsal task and reminder are saved.'),
+        findsOneWidget,
+      );
+      expect(find.text('Finish & Return'), findsOneWidget);
     },
   );
 }

@@ -73,6 +73,9 @@ class _Screen011ProblemIntroState extends ConsumerState<Screen011ProblemIntro> {
   Widget build(BuildContext context) {
     final problem = ProblemCatalog.findById(widget.problemId);
     final progress = ref.watch(problemProgressMapProvider)[problem.id];
+    final session =
+        ref.watch(walkthroughSessionMapProvider)[problem.id] ??
+        const WalkthroughSessionState();
     final likedIds = ref.watch(likedProblemIdsProvider);
     final isLiked = likedIds.contains(problem.id);
     final likeCount = problem.baseLikes + (isLiked ? 1 : 0);
@@ -124,6 +127,44 @@ class _Screen011ProblemIntroState extends ConsumerState<Screen011ProblemIntro> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          if (session.savedConfirmationMessage != null) ...[
+                            Container(
+                              width: double.infinity,
+                              margin: const EdgeInsets.only(bottom: 12),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 11,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFE3F4EC),
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                  color: const Color(0xFF9AD5B7),
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  const Icon(
+                                    Icons.check_circle_rounded,
+                                    size: 19,
+                                    color: Color(0xFF1B7A4B),
+                                  ),
+                                  const SizedBox(width: 9),
+                                  Expanded(
+                                    child: Text(
+                                      session.savedConfirmationMessage!,
+                                      style: const TextStyle(
+                                        fontFamily: TourTypography.sansFamily,
+                                        fontSize: 13.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: Color(0xFF144D31),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                           // Hero illustration container matching Screen 010 tile
                           Container(
                             height: 228,
@@ -205,6 +246,19 @@ class _Screen011ProblemIntroState extends ConsumerState<Screen011ProblemIntro> {
                               color: Color(0xFF142447),
                             ),
                           ),
+                          if (problem.introduction != null &&
+                              problem.introduction!.isNotEmpty) ...[
+                            const SizedBox(height: 10),
+                            Text(
+                              problem.introduction!,
+                              style: const TextStyle(
+                                fontFamily: TourTypography.sansFamily,
+                                fontSize: 14,
+                                height: 1.42,
+                                color: Color(0xFF394D73),
+                              ),
+                            ),
+                          ],
                           const SizedBox(height: 14),
 
                           // Takeaway card
