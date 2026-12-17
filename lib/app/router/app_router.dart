@@ -5,7 +5,9 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/constants/durations.dart';
 import '../../core/widgets/phone_viewport_shell.dart';
+import '../../features/explore/data/walkthrough_content.dart';
 import '../../features/explore/presentation/screen_010_explore_home.dart';
+import '../../features/explore/presentation/screen_032_036_resource_detail.dart';
 import '../../features/explore/presentation/screen_011_problem_intro.dart';
 import '../../features/explore/presentation/screen_017_tool_detail.dart';
 import '../../features/explore/presentation/screen_018_video_detail.dart';
@@ -170,6 +172,71 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 child: Screen018VideoDetail(problemId: pid, videoId: vid),
               );
             },
+          ),
+          GoRoute(
+            path: '/onboarding/screen-032/:problemId/:resourceId',
+            name: 'screen032',
+            pageBuilder: (context, state) => _slideTransitionPage(
+              key: state.pageKey,
+              child: ScreenResourceDetail(
+                problemId:
+                    state.pathParameters['problemId'] ?? 'l4_career_clarity',
+                resourceId: state.pathParameters['resourceId'] ?? '',
+                expectedType: ExploreResourceType.article,
+              ),
+            ),
+          ),
+          GoRoute(
+            path: '/onboarding/screen-033/:problemId/:resourceId',
+            name: 'screen033',
+            pageBuilder: (context, state) => _slideTransitionPage(
+              key: state.pageKey,
+              child: ScreenResourceDetail(
+                problemId:
+                    state.pathParameters['problemId'] ?? 'l4_career_clarity',
+                resourceId: state.pathParameters['resourceId'] ?? '',
+                expectedType: ExploreResourceType.quote,
+              ),
+            ),
+          ),
+          GoRoute(
+            path: '/onboarding/screen-034/:problemId/:resourceId',
+            name: 'screen034',
+            pageBuilder: (context, state) => _slideTransitionPage(
+              key: state.pageKey,
+              child: ScreenResourceDetail(
+                problemId:
+                    state.pathParameters['problemId'] ?? 'l4_career_clarity',
+                resourceId: state.pathParameters['resourceId'] ?? '',
+                expectedType: ExploreResourceType.doYouKnow,
+              ),
+            ),
+          ),
+          GoRoute(
+            path: '/onboarding/screen-035/:problemId/:resourceId',
+            name: 'screen035',
+            pageBuilder: (context, state) => _slideTransitionPage(
+              key: state.pageKey,
+              child: ScreenResourceDetail(
+                problemId:
+                    state.pathParameters['problemId'] ?? 'l4_career_clarity',
+                resourceId: state.pathParameters['resourceId'] ?? '',
+                expectedType: ExploreResourceType.practicalAdvice,
+              ),
+            ),
+          ),
+          GoRoute(
+            path: '/onboarding/screen-036/:problemId/:resourceId',
+            name: 'screen036',
+            pageBuilder: (context, state) => _slideTransitionPage(
+              key: state.pageKey,
+              child: ScreenResourceDetail(
+                problemId:
+                    state.pathParameters['problemId'] ?? 'l4_career_clarity',
+                resourceId: state.pathParameters['resourceId'] ?? '',
+                expectedType: ExploreResourceType.story,
+              ),
+            ),
           ),
           GoRoute(
             path: '/onboarding/screen-022/:problemId',

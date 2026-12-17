@@ -15,6 +15,10 @@ enum ProblemArtStyle {
   habitTracker,
   feedbackTalk,
   boundariesShield,
+  clientMeetingPrep,
+  seniorPresentation,
+  promotionLadder,
+  performanceAppraisal,
 }
 
 /// Level 4 taxonomy problem statement item displayed on Screen 010 and
@@ -110,15 +114,23 @@ class ProblemProgress {
 abstract final class ProblemCatalog {
   static const List<Level4Problem> baseProblems = [
     Level4Problem(
-      id: 'l4_career_clarity',
-      category: 'Career Direction',
-      statement: 'I would like more clarity on how to choose the right job and career for myself.',
-      takeaway: 'Map what energizes you against real role signals before making your next move.',
+      id: 'p001_important_client_meeting',
+      problemCode: 'P001',
+      level1Area: 'Work & Career',
+      category: 'Communication',
+      level3Area: 'Managing nervousness in high-stakes work situations',
+      problemTitle: 'Preparing for an important client meeting',
+      statement: 'I feel nervous before an important client meeting.',
+      introduction:
+          'Prepare for a client meeting where you want to stay calm and think clearly. Practise what to do before the meeting and how to respond when a question catches you off guard.',
+      takeaway:
+          'Give yourself a little structure before the call and a moment to think during it.',
       durationLabel: '5 min',
-      baseLikes: 248,
-      artStyle: ProblemArtStyle.signpostDesk,
-      topicIcon: Icons.explore_rounded,
-      hasScreen012: true,
+      baseLikes: 264,
+      artStyle: ProblemArtStyle.clientMeetingPrep,
+      topicIcon: Icons.support_agent_rounded,
+      hasScreen012: false,
+      goalQuestion: '',
     ),
     Level4Problem(
       id: 'p002_presenting_senior_leaders',
@@ -127,15 +139,69 @@ abstract final class ProblemCatalog {
       category: 'Communication',
       level3Area: 'Managing nervousness in high-stakes work situations',
       problemTitle: 'Presenting to senior clients or leaders',
-      statement: 'I am extremely afraid and tremble before presenting in front of senior clients or the leadership team.',
-      introduction: 'Presenting to senior clients or leaders can feel intimidating. Choose what you want to achieve, then practise with workplace scenarios and explore resources that fit your goal.',
-      takeaway: 'A clear goal helps you choose what to practise before your next presentation.',
+      statement:
+          'I am extremely afraid and tremble before presenting in front of senior clients or the leadership team.',
+      introduction:
+          'Presenting to senior clients or leaders can feel intimidating. Choose what you want to achieve, then practise with workplace scenarios and explore resources that fit your goal.',
+      takeaway:
+          'A clear goal helps you choose what to practise before your next presentation.',
       durationLabel: '6 min',
       baseLikes: 384,
-      artStyle: ProblemArtStyle.teamCommunication,
+      artStyle: ProblemArtStyle.seniorPresentation,
       topicIcon: Icons.present_to_all_rounded,
       hasScreen012: true,
       goalQuestion: 'What would you like to achieve?',
+    ),
+    Level4Problem(
+      id: 'p003_preparing_for_promotion',
+      problemCode: 'P003',
+      level1Area: 'Work & Career',
+      category: 'Career Growth',
+      level3Area: 'Career progression and performance appraisal',
+      problemTitle: 'Preparing for promotion',
+      statement: 'I want to be promoted to the next level.',
+      introduction:
+          'Choose what you want the promotion to make possible. Practise gathering evidence and discussing that goal with your manager.',
+      takeaway:
+          'Connect the next level to the responsibilities, decisions or outcomes you want to take on.',
+      durationLabel: '6 min',
+      baseLikes: 342,
+      artStyle: ProblemArtStyle.promotionLadder,
+      topicIcon: Icons.stairs_rounded,
+      hasScreen012: true,
+      goalQuestion: 'What would you like to achieve?',
+    ),
+    Level4Problem(
+      id: 'p004_performance_appraisal',
+      problemCode: 'P004',
+      level1Area: 'Work & Career',
+      category: 'Career Growth',
+      level3Area: 'Career progression and performance appraisal',
+      problemTitle: 'Preparing for a performance appraisal',
+      statement: 'I want a better performance appraisal rating.',
+      introduction:
+          'Prepare to discuss performance and understand how the appraisal may affect pay or a bonus. Focus on the criteria you can check, results you can show and deadlines you can act on.',
+      takeaway:
+          'Connect evidence to the rating criteria and confirm how compensation decisions are made.',
+      durationLabel: '5 min',
+      baseLikes: 296,
+      artStyle: ProblemArtStyle.performanceAppraisal,
+      topicIcon: Icons.fact_check_rounded,
+      hasScreen012: false,
+      goalQuestion: '',
+    ),
+    Level4Problem(
+      id: 'l4_career_clarity',
+      category: 'Career Direction',
+      statement:
+          'I would like more clarity on how to choose the right job and career for myself.',
+      takeaway:
+          'Map what energizes you against real role signals before making your next move.',
+      durationLabel: '5 min',
+      baseLikes: 248,
+      artStyle: ProblemArtStyle.signpostDesk,
+      topicIcon: Icons.explore_rounded,
+      hasScreen012: true,
     ),
     Level4Problem(
       id: 'l4_manage_stress',

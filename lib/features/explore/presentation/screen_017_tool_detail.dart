@@ -7,13 +7,16 @@ import '../../../core/theme/tour_tokens.dart';
 import '../../../core/widgets/phone_viewport_shell.dart';
 import '../data/explore_models.dart';
 import '../data/walkthrough_content.dart';
+import '../widgets/common_media_handler.dart';
 import '../widgets/walkthrough_chrome.dart';
 
 /// Screen 017 — Interactive Practical Tool sub-screen opened from Screen 016.
 ///
-/// Omits walkthrough progress dots per spec, keeps the problem's Like icon
-/// visible and synchronized, and returns to Screen 016 at the exact list
-/// position without changing walkthrough progress.
+/// Displays the selected tool's title, description, available resource content,
+/// instructions and expected outcome, plus associated media & file/link
+/// controls using the common [CommonMediaHandler]. Omits progress dots, keeps
+/// Back & Like visible, stops media/audio on leave, and returns to Screen 016
+/// at the exact scroll position.
 class Screen017ToolDetail extends ConsumerStatefulWidget {
   const Screen017ToolDetail({
     super.key,
@@ -32,6 +35,7 @@ class Screen017ToolDetail extends ConsumerStatefulWidget {
 class _Screen017ToolDetailState extends ConsumerState<Screen017ToolDetail> {
   final Set<int> _checkedSteps = <int>{};
   late final TextEditingController _practiceController;
+  final MediaHandlerController _mediaController = MediaHandlerController();
   bool _prefilled = false;
 
   static const Color _bgTop = Color(0xFFF1F6FC);
@@ -45,11 +49,13 @@ class _Screen017ToolDetailState extends ConsumerState<Screen017ToolDetail> {
 
   @override
   void dispose() {
+    _mediaController.stopPlaybackAndAudio();
     _practiceController.dispose();
     super.dispose();
   }
 
   void _goBack() {
+    _mediaController.stopPlaybackAndAudio();
     if (context.canPop()) {
       context.pop();
     } else {
@@ -78,8 +84,10 @@ class _Screen017ToolDetailState extends ConsumerState<Screen017ToolDetail> {
     final isLiked = likedIds.contains(problem.id);
     final likeCount = problem.baseLikes + (isLiked ? 1 : 0);
 
-    return PhoneViewportShell(
-      child: Scaffold(
+    return PopScope(
+      onPopInvokedWithResult: (_, _) => _mediaController.stopPlaybackAndAudio(),
+      child: PhoneViewportShell(
+        child: Scaffold(
         body: Container(
           decoration: const BoxDecoration(
             gradient: LinearGradient(
@@ -96,7 +104,7 @@ class _Screen017ToolDetailState extends ConsumerState<Screen017ToolDetail> {
                 children: [
                   // Progress dots explicitly omitted (`totalDots: 0`); Like stays visible.
                   WalkthroughTopBar(
-                    backLabel: 'Back to Tools & Videos',
+                    backLabel: 'Back to Practical Tools & You May Like',
                     onBack: _goBack,
                     totalDots: 0,
                     isLiked: isLiked,
@@ -122,9 +130,9 @@ class _Screen017ToolDetailState extends ConsumerState<Screen017ToolDetail> {
                       children: [
                         Icon(tool.icon, size: 14, color: AppColors.darkBlue),
                         const SizedBox(width: 5),
-                        Text(
-                          'PRACTICAL TOOL · ${tool.durationLabel.toUpperCase()}',
-                          style: const TextStyle(
+                        const Text(
+                          'PRACTICAL TOOL',
+                          style: TextStyle(
                             fontFamily: TourTypography.sansFamily,
                             fontSize: 10.5,
                             fontWeight: FontWeight.w700,
@@ -160,21 +168,63 @@ class _Screen017ToolDetailState extends ConsumerState<Screen017ToolDetail> {
                   ),
                   const SizedBox(height: 16),
 
-                  Expanded(
-                    child: SingleChildScrollView(
-                      physics: const BouncingScrollPhysics(),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'Quick steps to try right now',
-                            style: TextStyle(
-                              fontFamily: TourTypography.sansFamily,
-                              fontSize: 14,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.nearBlackText,
+                    Expanded(
+                      child: SingleChildScrollView(
+                        physics: const BouncingScrollPhysics(),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (tool.mediaType != ResourceMediaType.none ||
+                                (tool.fileUrl != null &&
+                                    tool.fileUrl!.isNotEmpty)) ...[
+                              CommonMediaHandler(
+                                mediaType: tool.mediaType,
+                                title: tool.title,
+                                accentColor: tool.mediaAccentColor,
+                                durationSeconds: tool.mediaDurationSeconds,
+                                captionCues: tool.mediaCaptionCues,
+                                thumbnailOverlay: tool.thumbnailLabel,
+                                fileUrl: tool.fileUrl,
+                                fileLabel: tool.fileLabel,
+                                controller: _mediaController,
+                              ),
+                              const SizedBox(height: 14),
+                            ],
+
+                            if (tool.content != null &&
+                                tool.content!.trim().isNotEmpty) ...[
+                              Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.all(14),
+                                decoration: BoxDecoration(
+                                  color: AppColors.white,
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(
+                                    color: const Color(0xFFDCE5F4),
+                                  ),
+                                ),
+                                child: Text(
+                                  tool.content!,
+                                  style: const TextStyle(
+                                    fontFamily: TourTypography.sansFamily,
+                                    fontSize: 13.6,
+                                    height: 1.4,
+                                    color: AppColors.nearBlackText,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 14),
+                            ],
+
+                            const Text(
+                              'Instructions — Quick steps to try right now',
+                              style: TextStyle(
+                                fontFamily: TourTypography.sansFamily,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.nearBlackText,
+                              ),
                             ),
-                          ),
                           const SizedBox(height: 10),
                           for (var i = 0; i < tool.steps.length; i++) ...[
                             InkWell(
@@ -371,7 +421,7 @@ class _Screen017ToolDetailState extends ConsumerState<Screen017ToolDetail> {
                       ),
                       onPressed: _goBack,
                       child: const Text(
-                        'Done · Back to Tools & Videos',
+                        'Done · Back to Resources',
                         style: TextStyle(
                           fontFamily: TourTypography.sansFamily,
                           fontSize: 15.5,
@@ -386,6 +436,7 @@ class _Screen017ToolDetailState extends ConsumerState<Screen017ToolDetail> {
           ),
         ),
       ),
+    ),
     );
   }
 }

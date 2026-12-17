@@ -102,9 +102,12 @@ class _RightAnswerFlashcardOverlayState
                 offset: Offset(0, floatDy),
                 child: Transform.scale(
                   scale: scale,
-                  child: SizedBox(
-                    width: 320,
-                    height: 230,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      minWidth: 300,
+                      maxWidth: 348,
+                      minHeight: 196,
+                    ),
                     child: Stack(
                       alignment: Alignment.center,
                       clipBehavior: Clip.none,
@@ -164,29 +167,33 @@ class _RightAnswerFlashcardOverlayState
                                     size: 22,
                                     color: TourColors.sparkleGold,
                                   ),
-                                  const SizedBox(width: 8),
-                                  Flexible(
-                                    child: Text(
-                                      widget.headline,
-                                      textAlign: TextAlign.center,
-                                      style: const TextStyle(
-                                        fontFamily:
-                                            TourTypography.handwrittenFamily,
-                                        fontSize: 38,
-                                        fontWeight: FontWeight.w700,
-                                        height: 1.0,
-                                        color: AppColors.white,
-                                        shadows: [
-                                          Shadow(
-                                            color: Color(0x550B1633),
-                                            blurRadius: 8,
-                                            offset: Offset(0, 3),
+                                    const SizedBox(width: 8),
+                                    Flexible(
+                                      child: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: Text(
+                                          widget.headline,
+                                          maxLines: 1,
+                                          textAlign: TextAlign.center,
+                                          style: const TextStyle(
+                                            fontFamily: TourTypography
+                                                .handwrittenFamily,
+                                            fontSize: 36,
+                                            fontWeight: FontWeight.w700,
+                                            height: 1.05,
+                                            color: AppColors.white,
+                                            shadows: [
+                                              Shadow(
+                                                color: Color(0x550B1633),
+                                                blurRadius: 8,
+                                                offset: Offset(0, 3),
+                                              ),
+                                            ],
                                           ),
-                                        ],
+                                        ),
                                       ),
                                     ),
-                                  ),
-                                  const SizedBox(width: 8),
+                                    const SizedBox(width: 8),
                                   const Icon(
                                     Icons.auto_awesome_rounded,
                                     size: 20,

@@ -55,7 +55,8 @@ class _WalkthroughStepScreenState extends ConsumerState<WalkthroughStepScreen> {
   final TextEditingController _successController = TextEditingController();
   late ScrollController _toolsScrollController;
   bool _showWhatError = false;
-  int? _selectedTimeframeDays;
+  bool _showActionAiBox = false;
+  bool _showSuccessAiBox = false;
   bool _reviewFeelsRealistic = false;
   _RightAnswerFlashData? _activeCelebration;
 
@@ -100,7 +101,8 @@ class _WalkthroughStepScreenState extends ConsumerState<WalkthroughStepScreen> {
     if (oldWidget.stepNumber != widget.stepNumber ||
         oldWidget.problemId != widget.problemId) {
       _showWhatError = false;
-      _selectedTimeframeDays = null;
+      _showActionAiBox = false;
+      _showSuccessAiBox = false;
       _reviewFeelsRealistic = false;
       _activeCelebration = null;
       if (oldWidget.problemId != widget.problemId) {
@@ -746,7 +748,7 @@ class _WalkthroughStepScreenState extends ConsumerState<WalkthroughStepScreen> {
     );
   }
 
-  /// Screen 016 — Tools & Videos (practical tools + curated YouTube Shorts)
+  /// Screen 016 — Practical Tools & You May Like
   Widget _buildScreen016ToolsAndVideos({
     required Level4Problem problem,
     required int idx,
@@ -761,10 +763,10 @@ class _WalkthroughStepScreenState extends ConsumerState<WalkthroughStepScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
-          'Tools & Videos',
+          'Practical Tools & You May Like',
           style: TextStyle(
             fontFamily: TourTypography.sansFamily,
-            fontSize: 23,
+            fontSize: 22.5,
             fontWeight: FontWeight.w700,
             letterSpacing: -0.4,
             color: AppColors.nearBlackText,
@@ -772,103 +774,113 @@ class _WalkthroughStepScreenState extends ConsumerState<WalkthroughStepScreen> {
         ),
         const SizedBox(height: 4),
         const Text(
-          'Tap any tool or short clip, or continue to your action plan.',
+          'Explore any tool or recommended resource below, or continue to build your action plan.',
           style: TextStyle(
             fontFamily: TourTypography.sansFamily,
-            fontSize: 12.8,
+            fontSize: 12.6,
             height: 1.32,
             color: AppColors.darkGreyText,
           ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 12),
 
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'PRACTICAL TOOLS',
-                style: TextStyle(
-                  fontFamily: TourTypography.sansFamily,
-                  fontSize: 10.8,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1.1,
-                  color: AppColors.darkBlue,
-                ),
-              ),
-              const SizedBox(height: 7),
-              Expanded(
-                flex: 44,
-                child: Column(
-                  children: [
-                    for (var r = 0; r < bundle.tools.length; r += 2) ...[
-                      if (r > 0) const SizedBox(height: 9),
-                      Expanded(
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            for (var c = 0; c < 2; c++) ...[
-                              if (c > 0) const SizedBox(width: 9),
-                              if (r + c < bundle.tools.length)
-                                Expanded(
-                                  child: _buildToolGridTile(
-                                    problem: problem,
-                                    tool: bundle.tools[r + c],
-                                  ),
-                                )
-                              else
-                                const Expanded(child: SizedBox.shrink()),
-                            ],
-                          ],
+          child: SingleChildScrollView(
+            controller: _toolsScrollController,
+            physics: const BouncingScrollPhysics(),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (bundle.tools.isNotEmpty) ...[
+                  Row(
+                    children: [
+                      const Text(
+                        'PRACTICAL TOOLS',
+                        style: TextStyle(
+                          fontFamily: TourTypography.sansFamily,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1.1,
+                          color: AppColors.darkBlue,
+                        ),
+                      ),
+                      const Spacer(),
+                      Text(
+                        'For this goal',
+                        style: TextStyle(
+                          fontFamily: TourTypography.sansFamily,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.darkGreyText.withValues(alpha: 0.8),
                         ),
                       ),
                     ],
+                  ),
+                  const SizedBox(height: 8),
+                  for (var r = 0; r < bundle.tools.length; r += 2) ...[
+                    if (r > 0) const SizedBox(height: 9),
+                    IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (var c = 0; c < 2; c++) ...[
+                            if (c > 0) const SizedBox(width: 9),
+                            if (r + c < bundle.tools.length)
+                              Expanded(
+                                child: _buildToolGridTile(
+                                  problem: problem,
+                                  tool: bundle.tools[r + c],
+                                ),
+                              )
+                            else
+                              const Expanded(child: SizedBox.shrink()),
+                          ],
+                        ],
+                      ),
+                    ),
                   ],
-                ),
-              ),
-              const SizedBox(height: 12),
+                ],
 
-              const Text(
-                'CURATED YOUTUBE SHORTS',
-                style: TextStyle(
-                  fontFamily: TourTypography.sansFamily,
-                  fontSize: 10.8,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1.1,
-                  color: AppColors.coralRed,
-                ),
-              ),
-              const SizedBox(height: 7),
-              Expanded(
-                flex: 56,
-                child: Column(
-                  children: [
-                    for (var r = 0; r < bundle.videos.length; r += 2) ...[
-                      if (r > 0) const SizedBox(height: 9),
-                      Expanded(
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            for (var c = 0; c < 2; c++) ...[
-                              if (c > 0) const SizedBox(width: 9),
-                              if (r + c < bundle.videos.length)
-                                Expanded(
-                                  child: _buildVideoGridTile(
-                                    problem: problem,
-                                    video: bundle.videos[r + c],
-                                  ),
-                                )
-                              else
-                                const Expanded(child: SizedBox.shrink()),
-                            ],
-                          ],
+                if (bundle.tools.isNotEmpty && bundle.youMayLike.isNotEmpty)
+                  const SizedBox(height: 18),
+
+                if (bundle.youMayLike.isNotEmpty) ...[
+                  Row(
+                    children: [
+                      const Text(
+                        'YOU MAY LIKE',
+                        style: TextStyle(
+                          fontFamily: TourTypography.sansFamily,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1.1,
+                          color: AppColors.coralRed,
+                        ),
+                      ),
+                      const Spacer(),
+                      Text(
+                        'Related insights',
+                        style: TextStyle(
+                          fontFamily: TourTypography.sansFamily,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.darkGreyText.withValues(alpha: 0.8),
                         ),
                       ),
                     ],
+                  ),
+                  const SizedBox(height: 8),
+                  for (var i = 0; i < bundle.youMayLike.length; i++) ...[
+                    if (i > 0) const SizedBox(height: 9),
+                    _buildYouMayLikeCard(
+                      problem: problem,
+                      item: bundle.youMayLike[i],
+                    ),
                   ],
-                ),
-              ),
-            ],
+                ],
+                const SizedBox(height: 6),
+              ],
+            ),
           ),
         ),
         const SizedBox(height: 12),
@@ -913,6 +925,7 @@ class _WalkthroughStepScreenState extends ConsumerState<WalkthroughStepScreen> {
     required Level4Problem problem,
     required ToolResource tool,
   }) {
+    final typeInfo = ExploreResourceType.tool;
     return _PressableResourceTile(
       onTap: () {
         final isMuted = ref.read(intakeMutedProvider);
@@ -920,7 +933,7 @@ class _WalkthroughStepScreenState extends ConsumerState<WalkthroughStepScreen> {
         context.push('/onboarding/screen-017/${problem.id}/${tool.id}');
       },
       child: Container(
-        padding: const EdgeInsets.all(13),
+        padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: AppColors.white,
           borderRadius: BorderRadius.circular(18),
@@ -935,52 +948,70 @@ class _WalkthroughStepScreenState extends ConsumerState<WalkthroughStepScreen> {
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Row(
               children: [
                 Container(
-                  width: 36,
-                  height: 36,
+                  width: 34,
+                  height: 34,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFE7EFFC),
-                    borderRadius: BorderRadius.circular(11),
+                    color: typeInfo.badgeBackground,
+                    borderRadius: BorderRadius.circular(10),
                   ),
-                  child: Icon(tool.icon, size: 20, color: AppColors.darkBlue),
+                  child: Icon(tool.icon, size: 19, color: typeInfo.accentColor),
                 ),
-                const Spacer(),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFEEF3FB),
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    tool.durationLabel,
-                    style: const TextStyle(
-                      fontFamily: TourTypography.sansFamily,
-                      fontSize: 9.8,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.darkBlue,
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: typeInfo.badgeBackground,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        typeInfo.displayLabel,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: TourTypography.sansFamily,
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w700,
+                          color: typeInfo.accentColor,
+                        ),
+                      ),
                     ),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             Text(
               tool.title,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 fontFamily: TourTypography.sansFamily,
-                fontSize: 13.6,
+                fontSize: 13.5,
                 fontWeight: FontWeight.w700,
                 height: 1.22,
                 color: AppColors.nearBlackText,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              tool.helpsWith,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontFamily: TourTypography.sansFamily,
+                fontSize: 11.4,
+                height: 1.28,
+                color: AppColors.darkGreyText,
               ),
             ),
           ],
@@ -989,105 +1020,172 @@ class _WalkthroughStepScreenState extends ConsumerState<WalkthroughStepScreen> {
     );
   }
 
-  Widget _buildVideoGridTile({
+  Widget _buildYouMayLikeCard({
     required Level4Problem problem,
-    required VideoResource video,
+    required ExploreResourceItem item,
   }) {
+    final type = item.resourceType;
+    final hasThumbnail =
+        item.mediaType == ResourceMediaType.video ||
+        item.mediaType == ResourceMediaType.image ||
+        item.mediaType == ResourceMediaType.audio ||
+        (item.thumbnailOverlay != null && item.thumbnailOverlay!.isNotEmpty);
+
     return _PressableResourceTile(
       onTap: () {
         final isMuted = ref.read(intakeMutedProvider);
         (ref.read(exploreAudioProvider)..setMuted(isMuted)).playForwardTone();
-        context.push('/onboarding/screen-018/${problem.id}/${video.id}');
+        // Destination strictly determined by Resource Type irrespective of Media Type.
+        context.push('${type.routePrefix}/${problem.id}/${item.id}');
       },
       child: Container(
-        padding: const EdgeInsets.all(10),
+        padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: AppColors.white,
           borderRadius: BorderRadius.circular(18),
           border: Border.all(color: const Color(0xFFDCE5F4)),
           boxShadow: [
             BoxShadow(
-              color: AppColors.nearBlackText.withValues(alpha: 0.05),
-              blurRadius: 12,
-              offset: const Offset(0, 4),
+              color: AppColors.nearBlackText.withValues(alpha: 0.045),
+              blurRadius: 10,
+              offset: const Offset(0, 3),
             ),
           ],
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Expanded(
-              child: Container(
-                width: double.infinity,
+            if (hasThumbnail)
+              Container(
+                width: 82,
+                height: 68,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(12),
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [AppColors.darkBlue, video.accentColor],
+                    colors: [AppColors.darkBlue, item.accentColor],
                   ),
                 ),
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
                     Container(
-                      width: 32,
-                      height: 32,
+                      width: 30,
+                      height: 30,
                       decoration: BoxDecoration(
                         color: AppColors.white.withValues(alpha: 0.92),
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(
-                        Icons.play_arrow_rounded,
-                        size: 20,
+                      child: Icon(
+                        item.mediaType == ResourceMediaType.video
+                            ? Icons.play_arrow_rounded
+                            : (item.mediaType == ResourceMediaType.audio
+                                  ? Icons.headphones_rounded
+                                  : type.icon),
+                        size: 18,
                         color: AppColors.nearBlackText,
                       ),
                     ),
-                    Positioned(
-                      right: 6,
-                      bottom: 5,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0x990D1834),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
+                    if (item.thumbnailOverlay != null &&
+                        item.thumbnailOverlay!.isNotEmpty)
+                      Positioned(
+                        left: 4,
+                        right: 4,
+                        bottom: 4,
                         child: Text(
-                          '0:${video.durationSeconds.toString().padLeft(2, '0')}',
+                          item.thumbnailOverlay!,
+                          textAlign: TextAlign.center,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             fontFamily: TourTypography.sansFamily,
-                            fontSize: 9.4,
+                            fontSize: 8.6,
                             fontWeight: FontWeight.w700,
                             color: AppColors.white,
+                            shadows: [
+                              Shadow(color: Color(0xCC0A132B), blurRadius: 4),
+                            ],
                           ),
                         ),
                       ),
-                    ),
                   ],
                 ),
+              )
+            else
+              Container(
+                width: 48,
+                height: 54,
+                decoration: BoxDecoration(
+                  color: type.badgeBackground,
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                child: Icon(type.icon, size: 22, color: type.accentColor),
+              ),
+            const SizedBox(width: 11),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 7,
+                      vertical: 2.5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: type.badgeBackground,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(type.icon, size: 11, color: type.accentColor),
+                        const SizedBox(width: 4),
+                        Text(
+                          type.displayLabel,
+                          style: TextStyle(
+                            fontFamily: TourTypography.sansFamily,
+                            fontSize: 9.8,
+                            fontWeight: FontWeight.w700,
+                            color: type.accentColor,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    item.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontFamily: TourTypography.sansFamily,
+                      fontSize: 13.4,
+                      fontWeight: FontWeight.w700,
+                      height: 1.22,
+                      color: AppColors.nearBlackText,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    item.description,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontFamily: TourTypography.sansFamily,
+                      fontSize: 11.4,
+                      height: 1.28,
+                      color: AppColors.darkGreyText,
+                    ),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 8),
-            SizedBox(
-              height: 32,
-              child: Align(
-                alignment: Alignment.topLeft,
-                child: Text(
-                  video.title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontFamily: TourTypography.sansFamily,
-                    fontSize: 12.8,
-                    fontWeight: FontWeight.w700,
-                    height: 1.22,
-                    color: AppColors.nearBlackText,
-                  ),
-                ),
-              ),
+            const SizedBox(width: 6),
+            const Icon(
+              Icons.chevron_right_rounded,
+              size: 20,
+              color: Color(0xFF8E9DB8),
             ),
           ],
         ),
@@ -1184,117 +1282,7 @@ class _WalkthroughStepScreenState extends ConsumerState<WalkthroughStepScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Interactive Before -> After visual state hero card
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 260),
-                  curve: Curves.easeOutCubic,
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: hasAction
-                        ? const Color(0xFFE5F5EE)
-                        : const Color(0xFFE3EEFD),
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(
-                      color: hasAction
-                          ? const Color(0xFF8FD4B2)
-                          : const Color(0xFFC5D8F6),
-                    ),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          EmotionalAvatar(
-                            emotion: hasAction
-                                ? AvatarEmotion.happy
-                                : AvatarEmotion.neutral,
-                            useMale: useMale,
-                            size: 56,
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 3,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: hasAction
-                                        ? const Color(0xFF1B7A4B)
-                                        : AppColors.darkBlue,
-                                    borderRadius: BorderRadius.circular(999),
-                                  ),
-                                  child: Text(
-                                    hasAction
-                                        ? 'ACTION SET'
-                                        : 'PLANNING YOUR NEXT STEP',
-                                    style: const TextStyle(
-                                      fontFamily: TourTypography.sansFamily,
-                                      fontSize: 9.5,
-                                      fontWeight: FontWeight.w700,
-                                      letterSpacing: 0.8,
-                                      color: AppColors.white,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(height: 5),
-                                Text(
-                                  hasAction
-                                      ? spec.afterActionCaption
-                                      : spec.beforeActionCaption,
-                                  style: const TextStyle(
-                                    fontFamily: TourTypography.sansFamily,
-                                    fontSize: 12.2,
-                                    fontWeight: FontWeight.w600,
-                                    color: Color(0xFF314467),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 240),
-                            child: _ActionPlanSceneBadge(
-                              key: ValueKey<bool>(hasAction),
-                              isReady: hasAction,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 11,
-                          vertical: 9,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.white.withValues(alpha: 0.84),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          spec.motivationalMessage,
-                          style: const TextStyle(
-                            fontFamily: TourTypography.sansFamily,
-                            fontSize: 13.2,
-                            fontWeight: FontWeight.w600,
-                            height: 1.35,
-                            color: AppColors.nearBlackText,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 14),
-
-                // Step 1 Card — Concrete Action
+                // Step 1 Card — Concrete Action + dedicated AI generator button
                 _ActionBuilderStepCard(
                   stepLabel: 'Your Action',
                   title: 'What will you do next?',
@@ -1339,7 +1327,7 @@ class _WalkthroughStepScreenState extends ConsumerState<WalkthroughStepScreen> {
                               );
                         },
                         decoration: InputDecoration(
-                          hintText: spec.suggestedAction,
+                          hintText: 'Write what you will do next...',
                           hintStyle: const TextStyle(
                             fontFamily: TourTypography.sansFamily,
                             fontSize: 13.2,
@@ -1399,31 +1387,59 @@ class _WalkthroughStepScreenState extends ConsumerState<WalkthroughStepScreen> {
                             ],
                           ),
                         ),
-                      const SizedBox(height: 8),
-                      _SuggestionFillChip(
-                        label: 'Suggested: ${spec.suggestedAction}',
-                        isApplied: isActionUsingSuggestion,
-                        onTap: () {
-                          final isMuted = ref.read(intakeMutedProvider);
-                          (ref.read(
-                            exploreAudioProvider,
-                          )..setMuted(isMuted)).playSelectTick();
-                          setState(() => _showWhatError = false);
-                          _whatController.text = spec.suggestedAction;
-                          ref
-                              .read(walkthroughSessionMapProvider.notifier)
-                              .updateActionPlan(
-                                problemId: problem.id,
-                                actionWhat: spec.suggestedAction,
-                              );
-                        },
+                      const SizedBox(height: 9),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: _AiGenerateButton(
+                          isReady: _showActionAiBox,
+                          onTap: () {
+                            final isMuted = ref.read(intakeMutedProvider);
+                            (ref.read(
+                              exploreAudioProvider,
+                            )..setMuted(isMuted)).playSelectTick();
+                            setState(() {
+                              _showActionAiBox = true;
+                              _showWhatError = false;
+                            });
+                            if (_whatController.text.trim().isEmpty) {
+                              _whatController.text = spec.suggestedAction;
+                              ref
+                                  .read(walkthroughSessionMapProvider.notifier)
+                                  .updateActionPlan(
+                                    problemId: problem.id,
+                                    actionWhat: spec.suggestedAction,
+                                  );
+                            }
+                          },
+                        ),
                       ),
+                      if (_showActionAiBox) ...[
+                        const SizedBox(height: 8),
+                        _SuggestionFillChip(
+                          label: spec.suggestedAction,
+                          isApplied: isActionUsingSuggestion,
+                          onTap: () {
+                            final isMuted = ref.read(intakeMutedProvider);
+                            (ref.read(
+                              exploreAudioProvider,
+                            )..setMuted(isMuted)).playSelectTick();
+                            setState(() => _showWhatError = false);
+                            _whatController.text = spec.suggestedAction;
+                            ref
+                                .read(walkthroughSessionMapProvider.notifier)
+                                .updateActionPlan(
+                                  problemId: problem.id,
+                                  actionWhat: spec.suggestedAction,
+                                );
+                          },
+                        ),
+                      ],
                     ],
                   ),
                 ),
                 const SizedBox(height: 12),
 
-                // Step 2 Card — Timeframe presets + Date + Optional Time
+                // Step 2 Card — Date & Optional Time first, guidance para under time controls
                 _ActionBuilderStepCard(
                   stepLabel: 'Your Timeframe',
                   title: 'When will you do it?',
@@ -1431,91 +1447,6 @@ class _WalkthroughStepScreenState extends ConsumerState<WalkthroughStepScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF3F7FD),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Text(
-                          spec.suggestedTimeframeText,
-                          style: const TextStyle(
-                            fontFamily: TourTypography.sansFamily,
-                            fontSize: 12.2,
-                            height: 1.32,
-                            color: Color(0xFF475878),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 9),
-                      Wrap(
-                        spacing: 7,
-                        runSpacing: 7,
-                        children: [
-                          for (final preset in const [
-                            (label: 'In 3 days', days: 3),
-                            (label: 'Within 7 days', days: 7),
-                            (label: 'In 14 days', days: 14),
-                            (label: 'Within 30 days', days: 30),
-                          ])
-                            InkWell(
-                              onTap: () {
-                                final isMuted = ref.read(intakeMutedProvider);
-                                (ref.read(
-                                  exploreAudioProvider,
-                                )..setMuted(isMuted)).playSelectTick();
-                                setState(() {
-                                  _selectedTimeframeDays = preset.days;
-                                });
-                                ref
-                                    .read(
-                                      walkthroughSessionMapProvider.notifier,
-                                    )
-                                    .updateActionPlan(
-                                      problemId: problem.id,
-                                      actionDate: DateTime.now().add(
-                                        Duration(days: preset.days),
-                                      ),
-                                    );
-                              },
-                              borderRadius: BorderRadius.circular(999),
-                              child: AnimatedContainer(
-                                duration: const Duration(milliseconds: 160),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 6,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: _selectedTimeframeDays == preset.days
-                                      ? AppColors.darkBlue
-                                      : const Color(0xFFEEF3FB),
-                                  borderRadius: BorderRadius.circular(999),
-                                  border: Border.all(
-                                    color: _selectedTimeframeDays == preset.days
-                                        ? AppColors.darkBlue
-                                        : const Color(0xFFD0DCF0),
-                                  ),
-                                ),
-                                child: Text(
-                                  preset.label,
-                                  style: TextStyle(
-                                    fontFamily: TourTypography.sansFamily,
-                                    fontSize: 11.8,
-                                    fontWeight: FontWeight.w600,
-                                    color: _selectedTimeframeDays == preset.days
-                                        ? AppColors.white
-                                        : AppColors.darkBlue,
-                                  ),
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 9),
                       Row(
                         children: [
                           Expanded(
@@ -1528,7 +1459,6 @@ class _WalkthroughStepScreenState extends ConsumerState<WalkthroughStepScreen> {
                                   lastDate: DateTime(2030),
                                 );
                                 if (picked != null && mounted) {
-                                  setState(() => _selectedTimeframeDays = null);
                                   ref
                                       .read(
                                         walkthroughSessionMapProvider.notifier,
@@ -1651,16 +1581,59 @@ class _WalkthroughStepScreenState extends ConsumerState<WalkthroughStepScreen> {
                           ),
                         ],
                       ),
+                      const SizedBox(height: 10),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF3F7FD),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          spec.suggestedTimeframeText,
+                          style: const TextStyle(
+                            fontFamily: TourTypography.sansFamily,
+                            fontSize: 12.2,
+                            height: 1.32,
+                            color: Color(0xFF475878),
+                          ),
+                        ),
+                      ),
                     ],
                   ),
                 ),
                 const SizedBox(height: 12),
 
-                // Step 3 Card — Achievement Validation Criterion
+                // Step 3 Card — Achievement Validation Criterion + dedicated AI generator button
                 _ActionBuilderStepCard(
                   stepLabel: 'Success Check',
                   title: "How will you know you've done it?",
                   isDone: hasValidation,
+                  trailing: hasValidation
+                      ? GestureDetector(
+                          onTap: () {
+                            _successController.clear();
+                            ref
+                                .read(walkthroughSessionMapProvider.notifier)
+                                .updateActionPlan(
+                                  problemId: problem.id,
+                                  actionSuccess: '',
+                                );
+                          },
+                          child: const Text(
+                            'Clear',
+                            style: TextStyle(
+                              fontFamily: TourTypography.sansFamily,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.darkBlue,
+                            ),
+                          ),
+                        )
+                      : null,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -1674,7 +1647,8 @@ class _WalkthroughStepScreenState extends ConsumerState<WalkthroughStepScreen> {
                               actionSuccess: v,
                             ),
                         decoration: InputDecoration(
-                          hintText: spec.achievementValidationExample,
+                          hintText:
+                              'Write how you will know you have completed it...',
                           hintStyle: const TextStyle(
                             fontFamily: TourTypography.sansFamily,
                             fontSize: 13.2,
@@ -1703,26 +1677,162 @@ class _WalkthroughStepScreenState extends ConsumerState<WalkthroughStepScreen> {
                           ),
                         ),
                       ),
-                      const SizedBox(height: 8),
-                      _SuggestionFillChip(
-                        label:
-                            'Use example: ${spec.achievementValidationExample}',
-                        isApplied: isValidationUsingExample,
-                        onTap: () {
-                          final isMuted = ref.read(intakeMutedProvider);
-                          (ref.read(
-                            exploreAudioProvider,
-                          )..setMuted(isMuted)).playSelectTick();
-                          _successController.text =
-                              spec.achievementValidationExample;
-                          ref
-                              .read(walkthroughSessionMapProvider.notifier)
-                              .updateActionPlan(
-                                problemId: problem.id,
-                                actionSuccess:
-                                    spec.achievementValidationExample,
-                              );
-                        },
+                      const SizedBox(height: 9),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: _AiGenerateButton(
+                          isReady: _showSuccessAiBox,
+                          onTap: () {
+                            final isMuted = ref.read(intakeMutedProvider);
+                            (ref.read(
+                              exploreAudioProvider,
+                            )..setMuted(isMuted)).playSelectTick();
+                            setState(() => _showSuccessAiBox = true);
+                            if (_successController.text.trim().isEmpty) {
+                              _successController.text =
+                                  spec.achievementValidationExample;
+                              ref
+                                  .read(walkthroughSessionMapProvider.notifier)
+                                  .updateActionPlan(
+                                    problemId: problem.id,
+                                    actionSuccess:
+                                        spec.achievementValidationExample,
+                                  );
+                            }
+                          },
+                        ),
+                      ),
+                      if (_showSuccessAiBox) ...[
+                        const SizedBox(height: 8),
+                        _SuggestionFillChip(
+                          label: spec.achievementValidationExample,
+                          isApplied: isValidationUsingExample,
+                          onTap: () {
+                            final isMuted = ref.read(intakeMutedProvider);
+                            (ref.read(
+                              exploreAudioProvider,
+                            )..setMuted(isMuted)).playSelectTick();
+                            _successController.text =
+                                spec.achievementValidationExample;
+                            ref
+                                .read(walkthroughSessionMapProvider.notifier)
+                                .updateActionPlan(
+                                  problemId: problem.id,
+                                  actionSuccess:
+                                      spec.achievementValidationExample,
+                                );
+                          },
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+
+                // Interactive Before -> After motivational summary placed at end of screen
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 260),
+                  curve: Curves.easeOutCubic,
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: hasAction
+                        ? const Color(0xFFE5F5EE)
+                        : const Color(0xFFE3EEFD),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(
+                      color: hasAction
+                          ? const Color(0xFF8FD4B2)
+                          : const Color(0xFFC5D8F6),
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          EmotionalAvatar(
+                            emotion: hasAction
+                                ? AvatarEmotion.happy
+                                : AvatarEmotion.neutral,
+                            useMale: useMale,
+                            size: 56,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 3,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: hasAction
+                                        ? const Color(0xFF1B7A4B)
+                                        : AppColors.darkBlue,
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                  child: Text(
+                                    hasAction
+                                        ? 'ACTION SET'
+                                        : 'PLANNING YOUR NEXT STEP',
+                                    style: const TextStyle(
+                                      fontFamily: TourTypography.sansFamily,
+                                      fontSize: 9.5,
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: 0.8,
+                                      color: AppColors.white,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 5),
+                                Text(
+                                  hasAction
+                                      ? spec.afterActionCaption
+                                      : spec.beforeActionCaption,
+                                  style: const TextStyle(
+                                    fontFamily: TourTypography.sansFamily,
+                                    fontSize: 12.2,
+                                    fontWeight: FontWeight.w600,
+                                    color: Color(0xFF314467),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 240),
+                            child: _ActionPlanSceneBadge(
+                              key: ValueKey<bool>(hasAction),
+                              isReady: hasAction,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 11,
+                          vertical: 9,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.white.withValues(alpha: 0.84),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          spec.motivationalMessage,
+                          style: const TextStyle(
+                            fontFamily: TourTypography.sansFamily,
+                            fontSize: 13.2,
+                            fontWeight: FontWeight.w600,
+                            height: 1.35,
+                            color: AppColors.nearBlackText,
+                          ),
+                        ),
                       ),
                     ],
                   ),
@@ -2655,6 +2765,64 @@ class _PoppingReactionCard extends StatelessWidget {
                     ),
                   ],
                 ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AiGenerateButton extends StatelessWidget {
+  const _AiGenerateButton({
+    required this.isReady,
+    required this.onTap,
+  });
+
+  final bool isReady;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(999),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        decoration: BoxDecoration(
+          color: isReady ? const Color(0xFFE3F4EC) : const Color(0xFFE7EFFC),
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(
+            color: isReady
+                ? const Color(0xFF8FD4B2)
+                : AppColors.lightBlue.withValues(alpha: 0.55),
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.auto_awesome_rounded,
+              size: 14,
+              color: isReady ? const Color(0xFF1B7A4B) : AppColors.darkBlue,
+            ),
+            const SizedBox(width: 6),
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  isReady
+                      ? 'AI Recommendation Ready'
+                      : 'Generate AI recommendation',
+                  style: TextStyle(
+                    fontFamily: TourTypography.sansFamily,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color:
+                        isReady ? const Color(0xFF144D31) : AppColors.darkBlue,
+                  ),
+                ),
               ),
             ),
           ],

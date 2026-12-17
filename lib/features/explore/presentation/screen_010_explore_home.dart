@@ -180,7 +180,10 @@ class _Screen010ExploreHomeState extends ConsumerState<Screen010ExploreHome>
               .where(
                 (p) =>
                     p.statement.toLowerCase().contains(q) ||
-                    p.category.toLowerCase().contains(q),
+                    p.category.toLowerCase().contains(q) ||
+                    (p.problemTitle?.toLowerCase().contains(q) ?? false) ||
+                    (p.level1Area?.toLowerCase().contains(q) ?? false) ||
+                    (p.level3Area?.toLowerCase().contains(q) ?? false),
               )
               .toList();
 

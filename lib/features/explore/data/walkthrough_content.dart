@@ -163,6 +163,19 @@ class CompletionMessageSpec {
 /// Deterministic, path-aware content provider for Screens 012–015.
 abstract final class WalkthroughContentCatalog {
   static List<WalkthroughGoalOption> goalOptionsFor(Level4Problem problem) {
+    if (problem.id == 'p001_important_client_meeting') {
+      return const [
+        WalkthroughGoalOption(
+          id: 'L4G-P001-01',
+          title:
+              'I want to feel calm enough to listen, think clearly, and respond during the meeting.',
+          subtitle: 'Feel calm and focused',
+          pathKey: 'p001_g01',
+          isDefault: true,
+        ),
+      ];
+    }
+
     if (problem.id == 'p002_presenting_senior_leaders') {
       return const [
         WalkthroughGoalOption(
@@ -183,6 +196,46 @@ abstract final class WalkthroughContentCatalog {
           title: 'I want to become a highly skilled presenter because it will help me grow in my career.',
           subtitle: 'Develop presentation skills for career growth',
           pathKey: 'p002_g03',
+        ),
+      ];
+    }
+
+    if (problem.id == 'p003_preparing_for_promotion') {
+      return const [
+        WalkthroughGoalOption(
+          id: 'L4G-P003-01',
+          title:
+              'I’m already handling responsibilities that go beyond my current role. I want my title and level to reflect the work I’m doing.',
+          subtitle: 'Get recognised for work already being done',
+          pathKey: 'p003_g01',
+          isDefault: true,
+        ),
+        WalkthroughGoalOption(
+          id: 'L4G-P003-02',
+          title:
+              'I want more authority to make decisions about the work I’m responsible for.',
+          subtitle: 'Have more say in decisions',
+          pathKey: 'p003_g02',
+        ),
+        WalkthroughGoalOption(
+          id: 'L4G-P003-03',
+          title:
+              'I want my work to influence priorities and improve outcomes beyond my immediate team.',
+          subtitle: 'Make a wider impact',
+          pathKey: 'p003_g03',
+        ),
+      ];
+    }
+
+    if (problem.id == 'p004_performance_appraisal') {
+      return const [
+        WalkthroughGoalOption(
+          id: 'L4G-P004-01',
+          title:
+              'I want a rating that puts me in a better position for a pay increase or performance bonus.',
+          subtitle: 'Improve my compensation',
+          pathKey: 'p004_g01',
+          isDefault: true,
         ),
       ];
     }
@@ -287,8 +340,26 @@ abstract final class WalkthroughContentCatalog {
       orElse: () => defaultGoal,
     );
 
+    if (problem.id == 'p001_important_client_meeting') {
+      return _p001Questions()
+          .map((q) => q.resolvedOrder())
+          .toList(growable: false);
+    }
+
     if (problem.id == 'p002_presenting_senior_leaders') {
       return _p002Questions(chosen.id)
+          .map((q) => q.resolvedOrder())
+          .toList(growable: false);
+    }
+
+    if (problem.id == 'p003_preparing_for_promotion') {
+      return _p003Questions(chosen.id)
+          .map((q) => q.resolvedOrder())
+          .toList(growable: false);
+    }
+
+    if (problem.id == 'p004_performance_appraisal') {
+      return _p004Questions()
           .map((q) => q.resolvedOrder())
           .toList(growable: false);
     }
@@ -544,6 +615,440 @@ abstract final class WalkthroughContentCatalog {
         ),
       ],
     };
+  }
+
+  static List<ScenarioQuestion> _p001Questions() {
+    return const [
+      ScenarioQuestion(
+        questionIndex: 1,
+        questionId: 'Q-P001-01',
+        situation:
+            'The client call begins in ten minutes. You keep jumping between slides, emails and notes. What would help you settle and focus?',
+        options: [
+          'Review every slide in order, including the backup slides.',
+          'Open the last email thread and reread the full exchange.',
+          'Write down the decision needed, one key fact and one question, then close unrelated tabs.',
+          'Run through your whole update aloud at meeting speed.',
+        ],
+        bestIndex: 2,
+        cheerMessage: 'Great choice!',
+        explanation:
+            'A short reference card gives your attention somewhere useful to return.',
+        wrongAnswerMessage:
+            'Consider what this situation calls for. Prepare the few cues that help you listen and respond.',
+        keyTakeaway: 'Prepare the few cues that help you listen and respond.',
+        optionJustifications: [
+          'Consider what this situation calls for. Prepare the few cues that help you listen and respond.',
+          'Consider what this situation calls for. Prepare the few cues that help you listen and respond.',
+          'A short reference card gives your attention somewhere useful to return.',
+          'Consider what this situation calls for. Prepare the few cues that help you listen and respond.',
+        ],
+        sceneKind: ScenarioSceneKind.calendarBlocks,
+        fixedOptionOrder: false,
+      ),
+      ScenarioQuestion(
+        questionIndex: 2,
+        questionId: 'Q-P001-02',
+        situation:
+            'The client raises a concern while you’re still thinking about your opening. What should you do first?',
+        options: [
+          'Pause and check your understanding by restating the concern briefly.',
+          'Deliver your opening first so the planned agenda stays on track.',
+          'Answer the concern that seems most likely and refine the answer if needed.',
+          'Ask to cover all concerns together at the end.',
+        ],
+        bestIndex: 0,
+        cheerMessage: 'Well handled!',
+        explanation:
+            'Restating the concern gives you time to think and checks that you heard it correctly.',
+        wrongAnswerMessage:
+            'Consider what this situation calls for. Listen, pause and confirm the concern before responding.',
+        keyTakeaway:
+            'Listen, pause and confirm the concern before responding.',
+        optionJustifications: [
+          'Restating the concern gives you time to think and checks that you heard it correctly.',
+          'Consider what this situation calls for. Listen, pause and confirm the concern before responding.',
+          'Consider what this situation calls for. Listen, pause and confirm the concern before responding.',
+          'Consider what this situation calls for. Listen, pause and confirm the concern before responding.',
+        ],
+        sceneKind: ScenarioSceneKind.meetingTable,
+        fixedOptionOrder: false,
+      ),
+      ScenarioQuestion(
+        questionIndex: 3,
+        questionId: 'Q-P001-03',
+        situation:
+            'The client asks for an exact delivery date that hasn’t been confirmed. What response keeps the conversation on track?',
+        options: [
+          'Share the current target date and move on before the client asks for details.',
+          'Ask a teammate to give their best estimate on the call.',
+          'Say you need to check and switch to another topic.',
+          'Explain what is confirmed, what still needs checking and when you’ll update them.',
+        ],
+        bestIndex: 3,
+        cheerMessage: 'Spot on!',
+        explanation: 'The client gets a useful answer and a clear next step.',
+        wrongAnswerMessage:
+            'Consider what this situation calls for. Separate confirmed information from the follow-up.',
+        keyTakeaway: 'Separate confirmed information from the follow-up.',
+        optionJustifications: [
+          'Consider what this situation calls for. Separate confirmed information from the follow-up.',
+          'Consider what this situation calls for. Separate confirmed information from the follow-up.',
+          'Consider what this situation calls for. Separate confirmed information from the follow-up.',
+          'The client gets a useful answer and a clear next step.',
+        ],
+        sceneKind: ScenarioSceneKind.confidenceSteps,
+        fixedOptionOrder: true,
+      ),
+    ];
+  }
+
+  static List<ScenarioQuestion> _p003Questions(String goalMappingId) {
+    return switch (goalMappingId) {
+      'L4G-P003-02' => const [
+        ScenarioQuestion(
+          questionIndex: 1,
+          questionId: 'Q-P003-04',
+          situation:
+              'You’re held responsible for delivery, but routine trade-offs need your manager’s approval. What should you raise first?',
+          options: [
+            'Ask whether a new title would make the approval process faster.',
+            'Create an extra approval meeting so all trade-offs can be discussed together.',
+            'Bring examples of the decisions that stall and propose which ones you could own within clear limits.',
+            'Ask the manager to delegate all decisions about the project for the next month.',
+          ],
+          bestIndex: 2,
+          cheerMessage: 'Great choice!',
+          explanation:
+              'Specific examples and boundaries make it easier to agree on real decision authority.',
+          wrongAnswerMessage:
+              'Consider what this situation calls for. Name the decisions and limits you want to own.',
+          keyTakeaway: 'Name the decisions and limits you want to own.',
+          optionJustifications: [
+            'Consider what this situation calls for. Name the decisions and limits you want to own.',
+            'Consider what this situation calls for. Name the decisions and limits you want to own.',
+            'Specific examples and boundaries make it easier to agree on real decision authority.',
+            'Consider what this situation calls for. Name the decisions and limits you want to own.',
+          ],
+          sceneKind: ScenarioSceneKind.careerCrossroads,
+          fixedOptionOrder: false,
+        ),
+        ScenarioQuestion(
+          questionIndex: 2,
+          questionId: 'Q-P003-05',
+          situation:
+              'Your manager is open to a trial but worried about cost overruns. What would make the proposal clearer?',
+          options: [
+            'Agree which decisions you can make, when to escalate, and when to review the trial.',
+            'Ask to own decisions but keep reporting exactly as it is.',
+            'Offer to report all decisions at the end of the trial.',
+            'Start with decisions outside the budget so the concern can be revisited later.',
+          ],
+          bestIndex: 0,
+          cheerMessage: 'Well handled!',
+          explanation:
+              'Limits, escalation and a review date give both sides a way to assess the trial.',
+          wrongAnswerMessage:
+              'Consider what this situation calls for. Agree the boundary and escalation rule before exercising authority.',
+          keyTakeaway:
+              'Agree the boundary and escalation rule before exercising authority.',
+          optionJustifications: [
+            'Limits, escalation and a review date give both sides a way to assess the trial.',
+            'Consider what this situation calls for. Agree the boundary and escalation rule before exercising authority.',
+            'Consider what this situation calls for. Agree the boundary and escalation rule before exercising authority.',
+            'Consider what this situation calls for. Agree the boundary and escalation rule before exercising authority.',
+          ],
+          sceneKind: ScenarioSceneKind.calendarBlocks,
+          fixedOptionOrder: false,
+        ),
+        ScenarioQuestion(
+          questionIndex: 3,
+          questionId: 'Q-P003-06',
+          situation:
+              'During the trial, a decision would exceed the agreed cost limit. What should you do?',
+          options: [
+            'Choose the option first and ask for approval after it is in motion.',
+            'Pass the choice to another team that has budget responsibility.',
+            'Wait until the next scheduled review so you can present the complete case.',
+            'Escalate promptly with the options, your recommendation and the trade-off.',
+          ],
+          bestIndex: 3,
+          cheerMessage: 'Spot on!',
+          explanation:
+              'You respect the agreed limits while still taking ownership of the recommendation.',
+          wrongAnswerMessage:
+              'Consider what this situation calls for. Escalate exceptions with a clear recommendation.',
+          keyTakeaway:
+              'Escalate exceptions with a clear recommendation.',
+          optionJustifications: [
+            'Consider what this situation calls for. Escalate exceptions with a clear recommendation.',
+            'Consider what this situation calls for. Escalate exceptions with a clear recommendation.',
+            'Consider what this situation calls for. Escalate exceptions with a clear recommendation.',
+            'You respect the agreed limits while still taking ownership of the recommendation.',
+          ],
+          sceneKind: ScenarioSceneKind.meetingTable,
+          fixedOptionOrder: true,
+        ),
+      ],
+      'L4G-P003-03' => const [
+        ScenarioQuestion(
+          questionIndex: 1,
+          questionId: 'Q-P003-07',
+          situation:
+              'Your team improved a process and two other teams face a similar problem. What would help extend the impact?',
+          options: [
+            'Publish your process as a standard and ask the other teams to adopt it.',
+            'Speak with both teams about their needs and invite one to test the useful parts.',
+            'Present your team’s results to leadership before checking whether the process fits elsewhere.',
+            'Offer to run the full process yourself for the other teams.',
+          ],
+          bestIndex: 1,
+          cheerMessage: 'Strong plan!',
+          explanation:
+              'Understanding the other teams’ needs makes a pilot more relevant and easier to own together.',
+          wrongAnswerMessage:
+              'Consider what this situation calls for. Check shared needs before proposing a wider rollout.',
+          keyTakeaway: 'Check shared needs before proposing a wider rollout.',
+          optionJustifications: [
+            'Consider what this situation calls for. Check shared needs before proposing a wider rollout.',
+            'Understanding the other teams’ needs makes a pilot more relevant and easier to own together.',
+            'Consider what this situation calls for. Check shared needs before proposing a wider rollout.',
+            'Consider what this situation calls for. Check shared needs before proposing a wider rollout.',
+          ],
+          sceneKind: ScenarioSceneKind.meetingTable,
+          fixedOptionOrder: false,
+        ),
+        ScenarioQuestion(
+          questionIndex: 2,
+          questionId: 'Q-P003-08',
+          situation:
+              'A leader asks why a cross-team pilot should get time next quarter. What should you bring?',
+          options: [
+            'A count of teams who were invited to discuss the pilot.',
+            'A detailed schedule for organisation-wide rollout.',
+            'The shared problem, one expected outcome, early evidence and the decision you need.',
+            'A summary of how much effort your team has put in so far.',
+          ],
+          bestIndex: 2,
+          cheerMessage: 'Smart move!',
+          explanation:
+              'A clear outcome and decision help leaders assess whether the work should be a priority.',
+          wrongAnswerMessage:
+              'Consider what this situation calls for. Connect the proposal to a shared outcome and a specific decision.',
+          keyTakeaway:
+              'Connect the proposal to a shared outcome and a specific decision.',
+          optionJustifications: [
+            'Consider what this situation calls for. Connect the proposal to a shared outcome and a specific decision.',
+            'Consider what this situation calls for. Connect the proposal to a shared outcome and a specific decision.',
+            'A clear outcome and decision help leaders assess whether the work should be a priority.',
+            'Consider what this situation calls for. Connect the proposal to a shared outcome and a specific decision.',
+          ],
+          sceneKind: ScenarioSceneKind.confidenceSteps,
+          fixedOptionOrder: false,
+        ),
+        ScenarioQuestion(
+          questionIndex: 3,
+          questionId: 'Q-P003-09',
+          situation:
+              'A pilot helped one team, but the other team saw little change. What is the best next step?',
+          options: [
+            'Compare the two settings, identify what affected the result and propose an adjusted test.',
+            'Roll out only to teams that resemble the first team.',
+            'Combine the results into a single average for the next presentation.',
+            'Repeat the pilot exactly as designed across both teams for longer.',
+          ],
+          bestIndex: 0,
+          cheerMessage: 'Great insight!',
+          explanation:
+              'The difference shows where the approach may need adapting before it can work more broadly.',
+          wrongAnswerMessage:
+              'Consider what this situation calls for. Use differences in outcomes to guide the next test.',
+          keyTakeaway: 'Use differences in outcomes to guide the next test.',
+          optionJustifications: [
+            'The difference shows where the approach may need adapting before it can work more broadly.',
+            'Consider what this situation calls for. Use differences in outcomes to guide the next test.',
+            'Consider what this situation calls for. Use differences in outcomes to guide the next test.',
+            'Consider what this situation calls for. Use differences in outcomes to guide the next test.',
+          ],
+          sceneKind: ScenarioSceneKind.careerCrossroads,
+          fixedOptionOrder: true,
+        ),
+      ],
+      _ => const [
+        ScenarioQuestion(
+          questionIndex: 1,
+          questionId: 'Q-P003-01',
+          situation:
+              'You’ve coordinated two projects that are usually led by someone at the next level. What evidence would make the strongest case?',
+          options: [
+            'A list of meetings you attended on both projects.',
+            'Two examples linking your ownership and results to published next-level expectations.',
+            'Positive comments from colleagues without the context in which they were made.',
+            'A comparison with the workload of someone already at the next level.',
+          ],
+          bestIndex: 1,
+          cheerMessage: 'Great choice!',
+          explanation:
+              'Ownership and outcomes make the case easier to assess against the role criteria.',
+          wrongAnswerMessage:
+              'Consider what this situation calls for. Tie each example to a specific next-level expectation.',
+          keyTakeaway:
+              'Tie each example to a specific next-level expectation.',
+          optionJustifications: [
+            'Consider what this situation calls for. Tie each example to a specific next-level expectation.',
+            'Ownership and outcomes make the case easier to assess against the role criteria.',
+            'Consider what this situation calls for. Tie each example to a specific next-level expectation.',
+            'Consider what this situation calls for. Tie each example to a specific next-level expectation.',
+          ],
+          sceneKind: ScenarioSceneKind.careerCrossroads,
+          fixedOptionOrder: false,
+        ),
+        ScenarioQuestion(
+          questionIndex: 2,
+          questionId: 'Q-P003-02',
+          situation:
+              'Your manager says the extra responsibilities counted as temporary cover. What is the most useful follow-up?',
+          options: [
+            'Ask what would demonstrate sustained ownership and agree when to review the evidence.',
+            'Present the examples again with more detail about the time each took.',
+            'Ask whether the cover can be included as a positive note in your current review.',
+            'Offer to take on another project immediately and revisit the topic after it ends.',
+          ],
+          bestIndex: 0,
+          cheerMessage: 'Well handled!',
+          explanation:
+              'This clarifies the distinction your manager is making and gives you a way to demonstrate sustained scope.',
+          wrongAnswerMessage:
+              'Consider what this situation calls for. Clarify what sustained next-level work would look like.',
+          keyTakeaway: 'Clarify what sustained next-level work would look like.',
+          optionJustifications: [
+            'This clarifies the distinction your manager is making and gives you a way to demonstrate sustained scope.',
+            'Consider what this situation calls for. Clarify what sustained next-level work would look like.',
+            'Consider what this situation calls for. Clarify what sustained next-level work would look like.',
+            'Consider what this situation calls for. Clarify what sustained next-level work would look like.',
+          ],
+          sceneKind: ScenarioSceneKind.meetingTable,
+          fixedOptionOrder: false,
+        ),
+        ScenarioQuestion(
+          questionIndex: 3,
+          questionId: 'Q-P003-03',
+          situation:
+              'A project result came from a team effort, but you coordinated delivery. How should you describe it in the promotion discussion?',
+          options: [
+            'Describe the shared result and leave your individual role for a later conversation.',
+            'Focus on the amount of time you spent coordinating.',
+            'Use the project title and the number of teams involved as the evidence.',
+            'State the team outcome, your specific decisions and what those decisions contributed.',
+          ],
+          bestIndex: 3,
+          cheerMessage: 'Spot on!',
+          explanation:
+              'The account gives colleagues credit and makes your contribution visible.',
+          wrongAnswerMessage:
+              'Consider what this situation calls for. Separate the team outcome from the responsibility you held.',
+          keyTakeaway:
+              'Separate the team outcome from the responsibility you held.',
+          optionJustifications: [
+            'Consider what this situation calls for. Separate the team outcome from the responsibility you held.',
+            'Consider what this situation calls for. Separate the team outcome from the responsibility you held.',
+            'Consider what this situation calls for. Separate the team outcome from the responsibility you held.',
+            'The account gives colleagues credit and makes your contribution visible.',
+          ],
+          sceneKind: ScenarioSceneKind.confidenceSteps,
+          fixedOptionOrder: true,
+        ),
+      ],
+    };
+  }
+
+  static List<ScenarioQuestion> _p004Questions() {
+    return const [
+      ScenarioQuestion(
+        questionIndex: 1,
+        questionId: 'Q-P004-01',
+        situation:
+            'You want a stronger rating to support a pay increase, but you don’t know how the company makes either decision. What should you do first?',
+        options: [
+          'Ask what rating normally leads to the pay increase you want.',
+          'Use last year’s pay outcomes as the main guide for this year.',
+          'Confirm the rating criteria, how ratings affect pay or bonuses, and when decisions are made.',
+          'Focus on delivering one more project and ask about the rules at the review.',
+        ],
+        bestIndex: 2,
+        cheerMessage: 'Great choice!',
+        explanation:
+            'You can prepare for the criteria and deadlines that actually apply.',
+        wrongAnswerMessage:
+            'Consider what this situation calls for. Check both the rating criteria and the compensation process.',
+        keyTakeaway:
+            'Check both the rating criteria and the compensation process.',
+        optionJustifications: [
+          'Consider what this situation calls for. Check both the rating criteria and the compensation process.',
+          'Consider what this situation calls for. Check both the rating criteria and the compensation process.',
+          'You can prepare for the criteria and deadlines that actually apply.',
+          'Consider what this situation calls for. Check both the rating criteria and the compensation process.',
+        ],
+        sceneKind: ScenarioSceneKind.calendarBlocks,
+        fixedOptionOrder: false,
+      ),
+      ScenarioQuestion(
+        questionIndex: 2,
+        questionId: 'Q-P004-02',
+        situation:
+            'Your self-review is due tomorrow. Which evidence best supports a discussion about a stronger rating?',
+        options: [
+          'Results from the review period tied to agreed goals, with your contribution and credible evidence.',
+          'Your biggest recent achievement, even if it sits outside the agreed goals.',
+          'The amount of time you put into high-pressure work this year.',
+          'Your future plans for taking on more challenging work.',
+        ],
+        bestIndex: 0,
+        cheerMessage: 'Well handled!',
+        explanation:
+            'Relevant results and clear ownership give the manager evidence they can use.',
+        wrongAnswerMessage:
+            'Consider what this situation calls for. Link results to the expectations for the current review period.',
+        keyTakeaway:
+            'Link results to the expectations for the current review period.',
+        optionJustifications: [
+          'Relevant results and clear ownership give the manager evidence they can use.',
+          'Consider what this situation calls for. Link results to the expectations for the current review period.',
+          'Consider what this situation calls for. Link results to the expectations for the current review period.',
+          'Consider what this situation calls for. Link results to the expectations for the current review period.',
+        ],
+        sceneKind: ScenarioSceneKind.confidenceSteps,
+        fixedOptionOrder: false,
+      ),
+      ScenarioQuestion(
+        questionIndex: 3,
+        questionId: 'Q-P004-03',
+        situation:
+            'Your manager says the rating is final and a pay decision will follow later. What is the most useful next question?',
+        options: [
+          '“Can we agree now that this rating will get me a raise?”',
+          '“Could we reopen the rating because the pay decision is still pending?”',
+          '“What did others get paid at the same rating last year?”',
+          '“What factors still affect the pay decision, when will it be made, and is any information needed from me?”',
+        ],
+        bestIndex: 3,
+        cheerMessage: 'Spot on!',
+        explanation:
+            'You establish what is still open and when there will be an answer.',
+        wrongAnswerMessage:
+            'Consider what this situation calls for. Separate the closed rating decision from the remaining pay process.',
+        keyTakeaway:
+            'Separate the closed rating decision from the remaining pay process.',
+        optionJustifications: [
+          'Consider what this situation calls for. Separate the closed rating decision from the remaining pay process.',
+          'Consider what this situation calls for. Separate the closed rating decision from the remaining pay process.',
+          'Consider what this situation calls for. Separate the closed rating decision from the remaining pay process.',
+          'You establish what is still open and when there will be an answer.',
+        ],
+        sceneKind: ScenarioSceneKind.meetingTable,
+        fixedOptionOrder: true,
+      ),
+    ];
   }
 
   static List<ScenarioQuestion> _focusQuestions() {
@@ -968,7 +1473,11 @@ abstract final class WalkthroughContentCatalog {
     ];
   }
 
-  static ({List<ToolResource> tools, List<VideoResource> videos}) resourcesFor(
+  static ({
+    List<ToolResource> tools,
+    List<VideoResource> videos,
+    List<ExploreResourceItem> youMayLike,
+  }) resourcesFor(
     Level4Problem problem,
     String? selectedGoalId,
   ) {
@@ -982,13 +1491,319 @@ abstract final class WalkthroughContentCatalog {
       orElse: () => defaultGoal,
     );
 
-    if (problem.id == 'p002_presenting_senior_leaders') {
-      return _p002Resources(chosen.id);
-    }
-
-    if (problem.id == 'l4_improve_focus' ||
+    final ({List<ToolResource> tools, List<VideoResource> videos}) base;
+    if (problem.id == 'p001_important_client_meeting') {
+      base = _p001Resources();
+    } else if (problem.id == 'p002_presenting_senior_leaders') {
+      base = _p002Resources(chosen.id);
+    } else if (problem.id == 'p003_preparing_for_promotion') {
+      base = _p003Resources(chosen.id);
+    } else if (problem.id == 'p004_performance_appraisal') {
+      base = _p004Resources();
+    } else if (problem.id == 'l4_improve_focus' ||
         problem.id == 'l4_deep_work_noise' ||
         chosen.pathKey == 'focus') {
+      base = _focusLegacyResources();
+    } else if (problem.category == 'Career Direction') {
+      base = _careerLegacyResources();
+    } else {
+      base = _generalLegacyResources();
+    }
+
+    final excludedIds = base.tools.map((t) => t.id).toSet();
+    final recommended = _buildYouMayLike(
+      problem: problem,
+      videos: base.videos,
+      excludeIds: excludedIds,
+    );
+    return (
+      tools: base.tools,
+      videos: base.videos,
+      youMayLike: recommended,
+    );
+  }
+
+  static List<ExploreResourceItem> _buildYouMayLike({
+    required Level4Problem problem,
+    required List<VideoResource> videos,
+    required Set<String> excludeIds,
+  }) {
+    final items = <ExploreResourceItem>[];
+    var order = 1;
+
+    // 1. Mapped One Small Step / Short video resources
+    for (final v in videos) {
+      if (excludeIds.contains(v.id)) continue;
+      items.add(
+        ExploreResourceItem(
+          id: v.id,
+          resourceType: ExploreResourceType.oneSmallStep,
+          mediaType: ResourceMediaType.video,
+          title: v.title,
+          description: v.helpsWith,
+          highlightText: v.captionCues.isNotEmpty
+              ? v.captionCues.last.replaceFirst(RegExp(r'^\d+:\d+\s*—\s*'), '')
+              : v.helpsWith,
+          content: v.captionCues.join('\n'),
+          thumbnailOverlay: v.thumbnailOverlay,
+          accentColor: v.accentColor,
+          displayOrder: order++,
+          mediaDurationSeconds: v.durationSeconds,
+          captionCues: v.captionCues,
+        ),
+      );
+    }
+
+    // 2. Recommended resources mapped to parent Level 3 Problem Area
+    final areaKey = problem.level3Area ?? problem.category;
+    for (final extra in _level3RecommendedPool(areaKey)) {
+      if (excludeIds.contains(extra.id) ||
+          items.any((existing) => existing.id == extra.id)) {
+        continue;
+      }
+      items.add(extra.copyWith(displayOrder: order++));
+    }
+
+    items.sort((a, b) => a.displayOrder.compareTo(b.displayOrder));
+    return items;
+  }
+
+  static List<ExploreResourceItem> _level3RecommendedPool(String areaKey) {
+    if (areaKey == 'Managing nervousness in high-stakes work situations') {
+      return const [
+        ExploreResourceItem(
+          id: 'L3-001-ARTICLE-01',
+          resourceType: ExploreResourceType.article,
+          mediaType: ResourceMediaType.image,
+          title: 'Why pre-call structure calms adrenaline',
+          description:
+              'A 2-minute card reduces working-memory overload before high-stakes conversations.',
+          highlightText:
+              'Clarity before the room fills lowers cognitive load during tough questions.',
+          content:
+              'When stakes rise, working memory narrows. Writing three anchors—your meeting decision, one verified fact, and one clarifying question—prevents mental scrambling when you are put on the spot.\n\nInstead of rereading dozens of slides, return to those three cues, exhale slowly, and answer one point at a time.',
+          thumbnailOverlay: '3-cue focus reset',
+          accentColor: Color(0xFF214296),
+          displayOrder: 10,
+        ),
+        ExploreResourceItem(
+          id: 'L3-001-QUOTE-01',
+          resourceType: ExploreResourceType.quote,
+          mediaType: ResourceMediaType.audio,
+          title: 'Pause before you answer',
+          description:
+              'Short reminder on trading rushed defensive speed for calm authority.',
+          highlightText: 'Susan Cain · Preparation & Presence',
+          content:
+              '“Confidence is not speaking first or fastest; it is trusting a brief silence long enough to say what you truly mean.”',
+          thumbnailOverlay: 'Calm silence builds trust',
+          accentColor: Color(0xFF173883),
+          displayOrder: 11,
+          mediaDurationSeconds: 24,
+          captionCues: [
+            '0:00 — Silence feels longer inside your head than it sounds in the room.',
+            '0:12 — One quiet breath signals steady judgement before your opening sentence.',
+          ],
+        ),
+        ExploreResourceItem(
+          id: 'L3-001-DYK-01',
+          resourceType: ExploreResourceType.doYouKnow,
+          mediaType: ResourceMediaType.none,
+          title: 'A 2-second pause barely registers to listeners',
+          description:
+              'Speakers overestimate how awkward short thinking pauses sound on calls.',
+          highlightText:
+              'Listeners rate a calm 2-second pause before an answer as thoughtful and confident, rather than hesitant.',
+          content:
+              'Under pressure, one second can feel like five inside your own head. Yet listeners need a beat to shift attention toward your answer. Taking one deliberate breath before responding keeps your tone steady and helps you verify the real question being asked.',
+          accentColor: Color(0xFF0E7C66),
+          displayOrder: 12,
+        ),
+        ExploreResourceItem(
+          id: 'L3-001-ADVICE-01',
+          resourceType: ExploreResourceType.practicalAdvice,
+          mediaType: ResourceMediaType.documentLink,
+          title: 'How to close an unknown answer cleanly',
+          description:
+              'Three practical rules when a senior client asks for unverified numbers.',
+          highlightText:
+              'Acknowledge what is confirmed, name the gap plainly, and commit to a time.',
+          content:
+              '1. State clearly what you have verified right now.\n2. Name the exact figure or detail still being checked without guessing.\n3. Give a concrete update time (for example, "by 4 PM today") and follow through.',
+          fileUrl: 'https://conficircle.app/guides/unknown-answer-playbook',
+          fileLabel: 'Open Unknown Answer Reference Card',
+          accentColor: Color(0xFFF2432C),
+          displayOrder: 13,
+        ),
+        ExploreResourceItem(
+          id: 'L3-001-STORY-01',
+          resourceType: ExploreResourceType.story,
+          mediaType: ResourceMediaType.none,
+          title: 'How Aarav handled a surprise board question',
+          description:
+              'Real story of slowing down after losing focus on slide three.',
+          highlightText:
+              'Replacing improvisation with one clarifying question turned a tense moment collaborative.',
+          content:
+              'Minutes before a quarterly client review, Aarav noticed his hands shaking while cycling across six open tabs. He wrote three lines on an index card and closed every extra window.\n\nMidway through, a VP challenged a delivery estimate. Instead of rushing a guess, Aarav paused, restated the concern to check scope, shared what was confirmed, and promised the exact revised date by 5 PM. After the call, the client thanked him for his steadiness.',
+          accentColor: Color(0xFF4475D7),
+          displayOrder: 14,
+        ),
+      ];
+    }
+
+    if (areaKey == 'Career progression and performance appraisal') {
+      return const [
+        ExploreResourceItem(
+          id: 'L3-002-ARTICLE-01',
+          resourceType: ExploreResourceType.article,
+          mediaType: ResourceMediaType.image,
+          title: 'Connecting project wins to level criteria',
+          description:
+              'Turn everyday delivery notes into promotion-ready ownership examples.',
+          highlightText:
+              'Managers calibrate faster when evidence is mapped directly to published expectations.',
+          content:
+              'Strong work often stays invisible during reviews when described purely by effort or hours. Pair every milestone with the specific decision you owned, what changed for the business, and how long you held that scope.',
+          thumbnailOverlay: 'Evidence -> Level criteria',
+          accentColor: Color(0xFF214296),
+          displayOrder: 10,
+        ),
+        ExploreResourceItem(
+          id: 'L3-002-QUOTE-01',
+          resourceType: ExploreResourceType.quote,
+          mediaType: ResourceMediaType.none,
+          title: 'Make ownership visible',
+          description:
+              'Perspective on distinguishing effort from next-level scope.',
+          highlightText: 'Career Calibration Principle',
+          content:
+              '“Effort explains how hard you worked; decisions and outcomes show what level you are already operating at.”',
+          accentColor: Color(0xFF173883),
+          displayOrder: 11,
+        ),
+        ExploreResourceItem(
+          id: 'L3-002-DYK-01',
+          resourceType: ExploreResourceType.doYouKnow,
+          mediaType: ResourceMediaType.none,
+          title: 'Rating and pay cycles often run separately',
+          description:
+              'Clarifying compensation mechanics early avoids surprises after appraisal week.',
+          highlightText:
+              'In many organisations, performance ratings lock first while bonus and pay bands are decided separately.',
+          content:
+              'Asking early how criteria translate into ratings—and when pay decisions get finalised—lets you contribute useful context before deadlines close instead of revisiting finished ratings later.',
+          accentColor: Color(0xFF0E7C66),
+          displayOrder: 12,
+        ),
+        ExploreResourceItem(
+          id: 'L3-002-ADVICE-01',
+          resourceType: ExploreResourceType.practicalAdvice,
+          mediaType: ResourceMediaType.documentLink,
+          title: 'Framing a bounded decision-rights trial',
+          description:
+              'Practical template for proposing autonomy with clear escalation guardrails.',
+          highlightText:
+              'Define the recurring decision, budget/risk guardrail, and 4-week review date.',
+          content:
+              '1. Bring 2–3 recurring trade-offs that slowed delivery last month.\n2. Propose clear limits you can own independently.\n3. Agree the exact escalation rule if costs or dates shift.',
+          fileUrl: 'https://conficircle.app/guides/decision-rights-trial',
+          fileLabel: 'Open Decision-Rights Worksheet',
+          accentColor: Color(0xFFF2432C),
+          displayOrder: 13,
+        ),
+        ExploreResourceItem(
+          id: 'L3-002-STORY-01',
+          resourceType: ExploreResourceType.story,
+          mediaType: ResourceMediaType.none,
+          title: 'When "temporary cover" became sustained scope',
+          description:
+              'How Meera turned six months of project coordination into a promotion roadmap.',
+          highlightText:
+              'Asking what sustained ownership looks like turned a vague deferral into a concrete plan.',
+          content:
+              'When Meera asked about next-level promotion, her manager called her recent lead work "temporary cover." Instead of arguing hours, Meera asked which two responsibilities would prove sustained ownership and set a 6-week check-in.\n\nBringing clear metrics plus a shared partner-team pilot at that check-in gave her manager everything needed for calibration.',
+          accentColor: Color(0xFF4475D7),
+          displayOrder: 14,
+        ),
+      ];
+    }
+
+    return const [
+      ExploreResourceItem(
+        id: 'L3-GEN-ARTICLE-01',
+        resourceType: ExploreResourceType.article,
+        mediaType: ResourceMediaType.image,
+        title: 'Why small repeatable habits beat willpower',
+        description:
+            'Design friction out of your environment before trying harder.',
+        highlightText:
+            'Visible cues and low-friction openings build lasting momentum.',
+        content:
+            'High performers rarely rely on raw willpower alone. By pairing a clear 5-minute starter outcome with a distraction-free workspace, you lower the activation energy required to make steady daily progress.',
+        thumbnailOverlay: 'Frictionless starts',
+        accentColor: Color(0xFF214296),
+        displayOrder: 10,
+      ),
+      ExploreResourceItem(
+        id: 'L3-GEN-QUOTE-01',
+        resourceType: ExploreResourceType.quote,
+        mediaType: ResourceMediaType.none,
+        title: 'Direction before speed',
+        description: 'Short prompt on intentional focus.',
+        highlightText: 'ConfiCircle Reflection',
+        content:
+            '“Clarity on one meaningful step today beats rushing through ten urgent distractions.”',
+        accentColor: Color(0xFF173883),
+        displayOrder: 11,
+      ),
+      ExploreResourceItem(
+        id: 'L3-GEN-DYK-01',
+        resourceType: ExploreResourceType.doYouKnow,
+        mediaType: ResourceMediaType.none,
+        title: 'Attention residue lasts up to 15 minutes',
+        description:
+            'Even quick message glances split your working memory afterward.',
+        highlightText:
+            'Batching message replies preserves deeper reasoning without hurting team responsiveness.',
+        content:
+            'Every time you switch mid-task to check an alert, part of your attention lingers on the message long after returning. Jotting alerts on a scratchpad keeps your train of thought unbroken.',
+        accentColor: Color(0xFF0E7C66),
+        displayOrder: 12,
+      ),
+      ExploreResourceItem(
+        id: 'L3-GEN-ADVICE-01',
+        resourceType: ExploreResourceType.practicalAdvice,
+        mediaType: ResourceMediaType.none,
+        title: 'Run a 7-day low-risk test first',
+        description:
+            'Borrow one real task or shadow one conversation before committing.',
+        highlightText:
+            'Real daily feedback tells you far more than titles or assumptions.',
+        content:
+            '1. Pick one skill or responsibility to test this week.\n2. Notice what energizes vs drains you afterward.\n3. Use those notes to steer your next mentor conversation.',
+        accentColor: Color(0xFFF2432C),
+        displayOrder: 13,
+      ),
+      ExploreResourceItem(
+        id: 'L3-GEN-STORY-01',
+        resourceType: ExploreResourceType.story,
+        mediaType: ResourceMediaType.none,
+        title: 'One curiosity coffee that clarified two job paths',
+        description:
+            'How asking a single specific question replaced weeks of overthinking.',
+        highlightText:
+            'Real day-to-day stories beat comparing job descriptions late at night.',
+        content:
+            'Stuck between two offers, Riya messaged a product lead with one specific question about what surprised them most in their typical week. That 15-minute chat revealed which daily problems matched what actually energized her.',
+        accentColor: Color(0xFF4475D7),
+        displayOrder: 14,
+      ),
+    ];
+  }
+
+  static ({List<ToolResource> tools, List<VideoResource> videos})
+  _focusLegacyResources() {
       return const (
         tools: [
           ToolResource(
@@ -1104,10 +1919,11 @@ abstract final class WalkthroughContentCatalog {
           ),
         ],
       );
-    }
+  }
 
-    if (problem.category == 'Career Direction') {
-      return const (
+  static ({List<ToolResource> tools, List<VideoResource> videos})
+  _careerLegacyResources() {
+    return const (
         tools: [
           ToolResource(
             id: 'tool_energy_audit',
@@ -1223,8 +2039,10 @@ abstract final class WalkthroughContentCatalog {
           ),
         ],
       );
-    }
+  }
 
+  static ({List<ToolResource> tools, List<VideoResource> videos})
+  _generalLegacyResources() {
     return const (
       tools: [
         ToolResource(
@@ -1358,15 +2176,37 @@ abstract final class WalkthroughContentCatalog {
       orElse: () => defaultGoal,
     );
 
+    if (problem.id == 'p001_important_client_meeting') {
+      return const ActionPlanTemplateSpec(
+        templateId: 'APT-P001-01',
+        suggestedAction:
+            'Prepare a three-line focus card and practise answering one client question.',
+        suggestedTimeframeText:
+            'Before my next client meeting. If none is scheduled, rehearse within seven days.',
+        achievementValidationExample:
+            'I have a written objective, fact and question, and I have practised pausing and answering one question aloud.',
+        motivationalMessage:
+            'A few well-chosen cues give you something to return to when the meeting moves quickly.',
+        beforeActionCaption:
+            'Reviewing notes before planning client meeting preparation',
+        afterActionCaption:
+            'Writing your next step for client meeting preparation',
+        recommendedDays: 7,
+      );
+    }
+
     if (problem.id == 'p002_presenting_senior_leaders') {
       return switch (chosen.id) {
         'L4G-P002-01' => const ActionPlanTemplateSpec(
           templateId: 'APT-P002-01',
           suggestedAction:
               'Rehearse a 20-second opening for my next senior presentation.',
-          suggestedTimeframeText: 'Before my next senior presentation. If one is not scheduled, practise within the next seven days.',
-          achievementValidationExample: 'I can state the decision and my recommendation in 20 seconds. A colleague who hears it can repeat both back.',
-          motivationalMessage: 'A short rehearsal gives you a clear first line to come back to, even when you’re nervous.',
+          suggestedTimeframeText:
+              'Before my next senior presentation. If one is not scheduled, practise within the next seven days.',
+          achievementValidationExample:
+              'I can state the decision and my recommendation in 20 seconds. A colleague who hears it can repeat both back.',
+          motivationalMessage:
+              'A short rehearsal gives you a clear first line to come back to, even when you’re nervous.',
           beforeActionCaption: 'Preparing a cue card before a client meeting',
           afterActionCaption:
               'Rehearsing your opening aloud with one colleague',
@@ -1374,10 +2214,14 @@ abstract final class WalkthroughContentCatalog {
         ),
         'L4G-P002-03' => const ActionPlanTemplateSpec(
           templateId: 'APT-P002-03',
-          suggestedAction: 'Choose one presentation skill to practise in my next two work presentations and ask for specific feedback.',
-          suggestedTimeframeText: 'Over the next 30 days. Choose a date for the first practice in that period.',
-          achievementValidationExample: 'I’ve practised the same skill in two presentations and recorded one piece of feedback and one improvement I made.',
-          motivationalMessage: 'Working on one skill across two presentations gives you a way to see what’s improving.',
+          suggestedAction:
+              'Choose one presentation skill to practise in my next two work presentations and ask for specific feedback.',
+          suggestedTimeframeText:
+              'Over the next 30 days. Choose a date for the first practice in that period.',
+          achievementValidationExample:
+              'I’ve practised the same skill in two presentations and recorded one piece of feedback and one improvement I made.',
+          motivationalMessage:
+              'Working on one skill across two presentations gives you a way to see what’s improving.',
           beforeActionCaption:
               'Choosing one development skill and two practice moments',
           afterActionCaption:
@@ -1386,16 +2230,88 @@ abstract final class WalkthroughContentCatalog {
         ),
         _ => const ActionPlanTemplateSpec(
           templateId: 'APT-P002-02',
-          suggestedAction: 'Practise a plain-language explanation of one topic I currently find hard to present.',
-          suggestedTimeframeText: 'Within the next seven days, before presenting that topic to a senior audience.',
-          achievementValidationExample: 'I can explain the topic in one minute and answer one follow-up question from a colleague.',
-          motivationalMessage: 'Start with one challenging topic. A small practice step is enough to find out what to work on next.',
+          suggestedAction:
+              'Practise a plain-language explanation of one topic I currently find hard to present.',
+          suggestedTimeframeText:
+              'Within the next seven days, before presenting that topic to a senior audience.',
+          achievementValidationExample:
+              'I can explain the topic in one minute and answer one follow-up question from a colleague.',
+          motivationalMessage:
+              'Start with one challenging topic. A small practice step is enough to find out what to work on next.',
           beforeActionCaption: 'Spotting one unfamiliar point on your slide',
           afterActionCaption:
               'Explaining the point clearly and fielding a question',
           recommendedDays: 7,
         ),
       };
+    }
+
+    if (problem.id == 'p003_preparing_for_promotion') {
+      return switch (chosen.id) {
+        'L4G-P003-02' => const ActionPlanTemplateSpec(
+          templateId: 'APT-P003-02',
+          suggestedAction:
+              'Propose a trial for owning one recurring delivery decision within agreed limits.',
+          suggestedTimeframeText: 'At my next one-to-one or within two weeks.',
+          achievementValidationExample:
+              'My manager and I have recorded the decision, limits, escalation rule and a review date.',
+          motivationalMessage:
+              'Start with one decision you can own clearly and deliver on consistently.',
+          beforeActionCaption:
+              'Reviewing notes before planning decision authority',
+          afterActionCaption:
+              'Writing the next step for decision authority on your plan card',
+          recommendedDays: 14,
+        ),
+        'L4G-P003-03' => const ActionPlanTemplateSpec(
+          templateId: 'APT-P003-03',
+          suggestedAction:
+              'Discuss one cross-team problem with a partner team and propose a small pilot.',
+          suggestedTimeframeText: 'Within the next two weeks.',
+          achievementValidationExample:
+              'A partner team and I have written down the shared problem, one outcome to track and the next step for a pilot.',
+          motivationalMessage:
+              'A small shared test gives you evidence you can use in a wider decision.',
+          beforeActionCaption: 'Reviewing notes before planning cross-team pilot',
+          afterActionCaption:
+              'Writing the next step for cross-team pilot on your plan card',
+          recommendedDays: 14,
+        ),
+        _ => const ActionPlanTemplateSpec(
+          templateId: 'APT-P003-01',
+          suggestedAction:
+              'Bring two examples of sustained next-level ownership to my next one-to-one.',
+          suggestedTimeframeText: 'At my next one-to-one or within two weeks.',
+          achievementValidationExample:
+              'I have discussed both examples and recorded which responsibilities count towards the next level and what evidence is still needed.',
+          motivationalMessage:
+              'Two well-chosen examples make it easier to have a concrete conversation about your role.',
+          beforeActionCaption:
+              'Reviewing notes before planning promotion evidence',
+          afterActionCaption:
+              'Writing the next step for promotion evidence on your plan card',
+          recommendedDays: 14,
+        ),
+      };
+    }
+
+    if (problem.id == 'p004_performance_appraisal') {
+      return const ActionPlanTemplateSpec(
+        templateId: 'APT-P004-01',
+        suggestedAction:
+            'Prepare three evidence-backed results and ask how ratings inform pay or bonus decisions.',
+        suggestedTimeframeText:
+            'Before submitting my self-review or attending my appraisal.',
+        achievementValidationExample:
+            'I have documented three results against review criteria and recorded how and when the pay or bonus decision will be made.',
+        motivationalMessage:
+            'Clear evidence and a timeline give you a practical way to prepare for both conversations.',
+        beforeActionCaption:
+            'Reviewing notes before planning appraisal preparation',
+        afterActionCaption:
+            'Writing the next step for appraisal preparation on your plan card',
+        recommendedDays: 7,
+      );
     }
 
     if (problem.id == 'l4_promotion_case' ||
@@ -1475,7 +2391,6 @@ abstract final class WalkthroughContentCatalog {
     Level4Problem problem,
     String? selectedGoalId,
   ) {
-    if (problem.id != 'p002_presenting_senior_leaders') return null;
     final goals = goalOptionsFor(problem);
     final defaultGoal = goals.firstWhere(
       (g) => g.isDefault,
@@ -1485,31 +2400,158 @@ abstract final class WalkthroughContentCatalog {
       (g) => g.id == selectedGoalId,
       orElse: () => defaultGoal,
     );
-    return switch (chosen.id) {
-      'L4G-P002-01' => const CompletionMessageSpec(
-        templateId: 'APT-P002-01',
-        customOnscreenMessage: 'Save your opening rehearsal as a task if you’d like to come back to it before the presentation.',
-        taskSavedWithoutReminderMessage:
-            'Your opening rehearsal task is saved.',
-        taskSavedWithReminderMessage:
-            'Your opening rehearsal task and reminder are saved.',
-      ),
-      'L4G-P002-03' => const CompletionMessageSpec(
-        templateId: 'APT-P002-03',
-        customOnscreenMessage: 'Save your next presentation practice as a task if you’d like to track it alongside your other actions.',
-        taskSavedWithoutReminderMessage:
-            'Your presentation practice task is saved.',
-        taskSavedWithReminderMessage:
-            'Your presentation practice task and reminder are saved.',
-      ),
-      _ => const CompletionMessageSpec(
-        templateId: 'APT-P002-02',
-        customOnscreenMessage: 'Save your topic practice as a task and add a reminder if you’d like a prompt before the rehearsal.',
-        taskSavedWithoutReminderMessage: 'Your topic practice task is saved.',
-        taskSavedWithReminderMessage:
-            'Your topic practice task and reminder are saved.',
-      ),
-    };
+
+    if (problem.id == 'p001_important_client_meeting') {
+      return const CompletionMessageSpec(
+        templateId: 'APT-P001-01',
+        customOnscreenMessage:
+            'Save this next step as a personal task if you’d like to follow up on your client meeting preparation.',
+        taskSavedWithoutReminderMessage: 'Your task is saved.',
+        taskSavedWithReminderMessage: 'Your task and reminder are saved.',
+      );
+    }
+
+    if (problem.id == 'p002_presenting_senior_leaders') {
+      return switch (chosen.id) {
+        'L4G-P002-01' => const CompletionMessageSpec(
+          templateId: 'APT-P002-01',
+          customOnscreenMessage:
+              'Save your opening rehearsal as a task if you’d like to come back to it before the presentation.',
+          taskSavedWithoutReminderMessage:
+              'Your opening rehearsal task is saved.',
+          taskSavedWithReminderMessage:
+              'Your opening rehearsal task and reminder are saved.',
+        ),
+        'L4G-P002-03' => const CompletionMessageSpec(
+          templateId: 'APT-P002-03',
+          customOnscreenMessage:
+              'Save your next presentation practice as a task if you’d like to track it alongside your other actions.',
+          taskSavedWithoutReminderMessage:
+              'Your presentation practice task is saved.',
+          taskSavedWithReminderMessage:
+              'Your presentation practice task and reminder are saved.',
+        ),
+        _ => const CompletionMessageSpec(
+          templateId: 'APT-P002-02',
+          customOnscreenMessage:
+              'Save your topic practice as a task and add a reminder if you’d like a prompt before the rehearsal.',
+          taskSavedWithoutReminderMessage: 'Your topic practice task is saved.',
+          taskSavedWithReminderMessage:
+              'Your topic practice task and reminder are saved.',
+        ),
+      };
+    }
+
+    if (problem.id == 'p003_preparing_for_promotion') {
+      return switch (chosen.id) {
+        'L4G-P003-02' => const CompletionMessageSpec(
+          templateId: 'APT-P003-02',
+          customOnscreenMessage:
+              'Save this next step as a personal task if you’d like to follow up on your decision authority.',
+          taskSavedWithoutReminderMessage: 'Your task is saved.',
+          taskSavedWithReminderMessage: 'Your task and reminder are saved.',
+        ),
+        'L4G-P003-03' => const CompletionMessageSpec(
+          templateId: 'APT-P003-03',
+          customOnscreenMessage:
+              'Save this next step as a personal task if you’d like to follow up on your cross-team pilot.',
+          taskSavedWithoutReminderMessage: 'Your task is saved.',
+          taskSavedWithReminderMessage: 'Your task and reminder are saved.',
+        ),
+        _ => const CompletionMessageSpec(
+          templateId: 'APT-P003-01',
+          customOnscreenMessage:
+              'Save this next step as a personal task if you’d like to follow up on your promotion evidence.',
+          taskSavedWithoutReminderMessage: 'Your task is saved.',
+          taskSavedWithReminderMessage: 'Your task and reminder are saved.',
+        ),
+      };
+    }
+
+    if (problem.id == 'p004_performance_appraisal') {
+      return const CompletionMessageSpec(
+        templateId: 'APT-P004-01',
+        customOnscreenMessage:
+            'Save this next step as a personal task if you’d like to follow up on your appraisal preparation.',
+        taskSavedWithoutReminderMessage: 'Your task is saved.',
+        taskSavedWithReminderMessage: 'Your task and reminder are saved.',
+      );
+    }
+
+    return null;
+  }
+
+  static ({List<ToolResource> tools, List<VideoResource> videos})
+  _p001Resources() {
+    const focusCardTool = ToolResource(
+      id: 'T-P001-01',
+      title: 'Client Meeting Focus Card',
+      helpsWith: 'Prepare a short reference for the upcoming conversation.',
+      durationLabel: '2 min tool',
+      icon: Icons.style_rounded,
+      steps: [
+        'Write the meeting objective, one confirmed fact and one question.',
+        'Keep the card next to your notes.',
+      ],
+      practiceHint: 'Draft your objective, confirmed fact, and question...',
+      templateExample:
+          'Objective: Agree Q3 launch scope | Fact: Pilot metrics up 14% | Question: What rollout date fits operations best?',
+      expectedOutcome: 'A card with three cues to refer to during the call.',
+    );
+
+    const pausePracticeTool = ToolResource(
+      id: 'T-P001-02',
+      title: 'Pause and Respond Practice Card',
+      helpsWith: 'Practise responding to an unexpected question.',
+      durationLabel: '3 min tool',
+      icon: Icons.question_answer_outlined,
+      steps: [
+        'Ask a colleague to pose one likely client question.',
+        'Pause, restate it and answer what is confirmed.',
+        'Give a follow-up time if a detail needs checking.',
+      ],
+      practiceHint: 'Note your pause + restatement opener...',
+      templateExample:
+          'Let me check I caught that — you are asking about security sign-off timing. Delivery prep is done; I will confirm the QA date by 4 PM.',
+      expectedOutcome: 'One practised response to an unexpected question.',
+    );
+
+    const threeCuesVideo = VideoResource(
+      id: 'V-P001-01',
+      title: 'Prepare three cues before a client call',
+      helpsWith:
+          'Demonstrate turning a busy set of notes into a meeting objective, key fact and helpful question.',
+      creator: 'ConfiCircle Shorts',
+      durationSeconds: 34,
+      accentColor: Color(0xFF4475D7),
+      thumbnailOverlay: 'Three cues before the call',
+      captionCues: [
+        '0:00 — Close scattered slides and email threads.',
+        '0:11 — Pick one objective, one confirmed fact, and one question.',
+        '0:23 — Keep those three cues beside your notes during the call.',
+      ],
+    );
+
+    const pauseClarifyVideo = VideoResource(
+      id: 'V-P001-02',
+      title: 'Pause and clarify a client question',
+      helpsWith:
+          'Show a short pause, a check for understanding and a direct response in a simulated meeting.',
+      creator: 'ConfiCircle Shorts',
+      durationSeconds: 32,
+      accentColor: Color(0xFF173883),
+      thumbnailOverlay: 'Pause and clarify',
+      captionCues: [
+        '0:00 — Pause calmly when a tough client question arrives.',
+        '0:10 — Restate the concern briefly to check understanding.',
+        '0:22 — Separate confirmed facts from follow-up commitments.',
+      ],
+    );
+
+    return const (
+      tools: [focusCardTool, pausePracticeTool],
+      videos: [threeCuesVideo, pauseClarifyVideo],
+    );
   }
 
   static ({List<ToolResource> tools, List<VideoResource> videos})
@@ -1675,48 +2717,311 @@ abstract final class WalkthroughContentCatalog {
 
     return switch (goalMappingId) {
       'L4G-P002-01' => const (
-        tools: [
-          cueCardTool,
-          rehearsalFeedbackTool,
-          topicConfidenceMapTool,
-          skillGrowthTrackerTool,
-        ],
-        videos: [
-          lookConfidentVideo,
-          recoverPlaceVideo,
-          nervousTopicVideo,
-          feedbackGrowthVideo,
-        ],
+        tools: [cueCardTool, rehearsalFeedbackTool],
+        videos: [lookConfidentVideo, recoverPlaceVideo],
       ),
       'L4G-P002-03' => const (
-        tools: [
-          skillGrowthTrackerTool,
-          rehearsalFeedbackTool,
-          cueCardTool,
-          topicPracticeLadderTool,
-        ],
-        videos: [
-          feedbackGrowthVideo,
-          lookConfidentVideo,
-          recoverPlaceVideo,
-          threeStepVideo,
-        ],
+        tools: [skillGrowthTrackerTool, rehearsalFeedbackTool],
+        videos: [feedbackGrowthVideo, lookConfidentVideo],
       ),
       _ => const (
-        tools: [
-          topicConfidenceMapTool,
-          topicPracticeLadderTool,
-          cueCardTool,
-          rehearsalFeedbackTool,
-        ],
-        videos: [
-          nervousTopicVideo,
-          threeStepVideo,
-          lookConfidentVideo,
-          recoverPlaceVideo,
-        ],
+        tools: [topicConfidenceMapTool, topicPracticeLadderTool],
+        videos: [nervousTopicVideo, threeStepVideo],
       ),
     };
+  }
+
+  static ({List<ToolResource> tools, List<VideoResource> videos})
+  _p003Resources(String goalMappingId) {
+    const scopeEvidenceTool = ToolResource(
+      id: 'T-P003-01',
+      title: 'Role Scope Evidence Sheet',
+      helpsWith: 'Link existing responsibilities to next-level expectations.',
+      durationLabel: '4 min tool',
+      icon: Icons.assignment_turned_in_outlined,
+      steps: [
+        'For two examples, record the expectation, what you owned, how long you held it and the outcome.',
+        'Note where evidence is still thin.',
+      ],
+      practiceHint: 'Map one ownership example to next-level expectations...',
+      templateExample:
+          'Q2 Onboarding Redesign | Owned cross-team delivery for 4 months | Reduced drop-off by 18%.',
+      expectedOutcome:
+          'Two examples ready for a level-calibration conversation.',
+    );
+
+    const recognitionPlannerTool = ToolResource(
+      id: 'T-P003-02',
+      title: 'Recognition Conversation Planner',
+      helpsWith: 'Prepare a focused discussion about role level.',
+      durationLabel: '3 min tool',
+      icon: Icons.forum_outlined,
+      steps: [
+        'Write an opener and select two examples.',
+        'Ask which next-level expectations still need to be demonstrated.',
+        'Add a follow-up date.',
+      ],
+      practiceHint: 'Write your level-calibration opener and question...',
+      templateExample:
+          'I have coordinated two senior-level projects this quarter—which expectations still need sustained evidence before calibration?',
+      expectedOutcome:
+          'A short agenda and one question that invites specific feedback.',
+    );
+
+    const decisionRightsTool = ToolResource(
+      id: 'T-P003-03',
+      title: 'Decision Rights Map',
+      helpsWith:
+          'Clarify who owns recurring decisions and where approvals slow the work.',
+      durationLabel: '3 min tool',
+      icon: Icons.account_tree_outlined,
+      steps: [
+        'List three decisions.',
+        'Identify the current owner, proposed owner, limit and escalation rule for each.',
+      ],
+      practiceHint: 'List one stalled decision and your proposed limit...',
+      templateExample:
+          'Vendor copy tweaks (<\$500) | Proposed owner: Me | Escalate if launch date shifts.',
+      expectedOutcome: 'One well-defined decision to propose owning.',
+    );
+
+    const delegationTrialTool = ToolResource(
+      id: 'T-P003-04',
+      title: 'Delegation Trial Card',
+      helpsWith:
+          'Plan a pilot for taking ownership of a recurring decision.',
+      durationLabel: '3 min tool',
+      icon: Icons.rule_folder_outlined,
+      steps: [
+        'Write the decision, guardrails, reporting plan and review date.',
+        'Agree the pilot with the current decision owner.',
+      ],
+      practiceHint: 'Draft your guardrails and review date...',
+      templateExample:
+          'Decision: Sprint scope swaps | Guardrail: Within existing FTE | Review: In 4 weeks.',
+      expectedOutcome: 'A proposal for a bounded decision-rights trial.',
+    );
+
+    const crossTeamMapTool = ToolResource(
+      id: 'T-P003-05',
+      title: 'Cross-Team Impact Map',
+      helpsWith:
+          'Identify who could benefit and which shared result matters.',
+      durationLabel: '3 min tool',
+      icon: Icons.hub_outlined,
+      steps: [
+        'List the teams affected, their needs, and a shared outcome.',
+        'Pick the smallest test to run with one team.',
+      ],
+      practiceHint: 'Name one partner team and shared outcome...',
+      templateExample:
+          'Support + Onboarding | Shared outcome: Cut repeat ticket handoffs by 20% in a 2-week pilot.',
+      expectedOutcome: 'One pilot opportunity with a clear cross-team outcome.',
+    );
+
+    const pilotOutcomeReviewTool = ToolResource(
+      id: 'T-P003-06',
+      title: 'Pilot Outcome Review',
+      helpsWith: 'Summarise the evidence a leader needs for a broader decision.',
+      durationLabel: '4 min tool',
+      icon: Icons.summarize_outlined,
+      steps: [
+        'Record the starting point and results by team.',
+        'Note what differed and the decision needed for the next test.',
+      ],
+      practiceHint: 'Summarise your pilot delta and leadership ask...',
+      templateExample:
+          'Team A cut handoffs 24%; Team B stayed flat due to tooling gap | Ask: Approve 2-week adjusted test.',
+      expectedOutcome:
+          'A short evidence summary that supports a clear decision.',
+    );
+
+    const showOwnedVideo = VideoResource(
+      id: 'V-P003-01',
+      title: 'Show what you owned and what changed',
+      helpsWith:
+          'Demonstrate turning a project summary into evidence of sustained next-level responsibilities.',
+      creator: 'ConfiCircle Shorts',
+      durationSeconds: 36,
+      accentColor: Color(0xFF4475D7),
+      thumbnailOverlay: 'Show scope and outcome',
+      captionCues: [
+        '0:00 — Pair what the team delivered with the decisions you owned.',
+        '0:12 — Connect each project to published next-level expectations.',
+        '0:24 — Highlight measurable impact and sustained duration.',
+      ],
+    );
+
+    const discussLevelVideo = VideoResource(
+      id: 'V-P003-02',
+      title: 'Discuss a level that matches your work',
+      helpsWith:
+          'Role-play a discussion about which responsibilities meet next-level expectations and which need more evidence.',
+      creator: 'ConfiCircle Shorts',
+      durationSeconds: 38,
+      accentColor: Color(0xFF173883),
+      thumbnailOverlay: 'Ask for level calibration',
+      captionCues: [
+        '0:00 — Distinguish temporary cover from sustained next-level scope.',
+        '0:13 — Ask where evidence is clear and what still needs proof.',
+        '0:26 — Leave the 1:1 with a concrete review checkpoint.',
+      ],
+    );
+
+    const ownDecisionVideo = VideoResource(
+      id: 'V-P003-03',
+      title: 'Ask to own a specific decision',
+      helpsWith:
+          'Compare a vague request for more authority with a proposal for one decision and a defined boundary.',
+      creator: 'ConfiCircle Shorts',
+      durationSeconds: 34,
+      accentColor: Color(0xFFF2432C),
+      thumbnailOverlay: 'Name the decision',
+      captionCues: [
+        '0:00 — Replace "give me more autonomy" with one concrete decision.',
+        '0:11 — Name clear limits and when you will escalate.',
+        '0:23 — Set a fair date to review how the trial worked.',
+      ],
+    );
+
+    const escalateDecisionVideo = VideoResource(
+      id: 'V-P003-04',
+      title: 'Escalate a decision without losing ownership',
+      helpsWith:
+          'Show how to bring options and a recommendation when a decision exceeds agreed limits.',
+      creator: 'ConfiCircle Shorts',
+      durationSeconds: 33,
+      accentColor: Color(0xFF4475D7),
+      thumbnailOverlay: 'Bring a recommendation',
+      captionCues: [
+        '0:00 — Spot early when a choice crosses agreed budget or risk limits.',
+        '0:11 — Present two clear options and the exact trade-off.',
+        '0:22 — Lead with your recommendation while respecting the guardrail.',
+      ],
+    );
+
+    const sharedPilotVideo = VideoResource(
+      id: 'V-P003-05',
+      title: 'Turn a team improvement into a shared pilot',
+      helpsWith:
+          'Show how to find a partner team and define a shared outcome before testing a change.',
+      creator: 'ConfiCircle Shorts',
+      durationSeconds: 35,
+      accentColor: Color(0xFF173883),
+      thumbnailOverlay: 'Start with a shared outcome',
+      captionCues: [
+        '0:00 — Check partner teams’ real friction before proposing standards.',
+        '0:12 — Co-design one shared metric for a small pilot.',
+        '0:24 — Compare how different contexts change the outcome.',
+      ],
+    );
+
+    const widerImpactVideo = VideoResource(
+      id: 'V-P003-06',
+      title: 'Present the case for wider impact',
+      helpsWith:
+          'Demonstrate a one-minute update covering the shared problem, evidence and decision requested.',
+      creator: 'ConfiCircle Shorts',
+      durationSeconds: 32,
+      accentColor: Color(0xFFF2432C),
+      thumbnailOverlay: 'Make one clear request',
+      captionCues: [
+        '0:00 — State the shared problem across teams cleanly.',
+        '0:11 — Show early pilot evidence and key differences.',
+        '0:22 — End with the exact next-step decision leaders need to make.',
+      ],
+    );
+
+    return switch (goalMappingId) {
+      'L4G-P003-02' => const (
+        tools: [decisionRightsTool, delegationTrialTool],
+        videos: [ownDecisionVideo, escalateDecisionVideo],
+      ),
+      'L4G-P003-03' => const (
+        tools: [crossTeamMapTool, pilotOutcomeReviewTool],
+        videos: [sharedPilotVideo, widerImpactVideo],
+      ),
+      _ => const (
+        tools: [scopeEvidenceTool, recognitionPlannerTool],
+        videos: [showOwnedVideo, discussLevelVideo],
+      ),
+    };
+  }
+
+  static ({List<ToolResource> tools, List<VideoResource> videos})
+  _p004Resources() {
+    const appraisalEvidenceTool = ToolResource(
+      id: 'T-P004-01',
+      title: 'Appraisal Evidence Sheet',
+      helpsWith:
+          'Organise outcomes against the criteria for the current review.',
+      durationLabel: '4 min tool',
+      icon: Icons.fact_check_outlined,
+      steps: [
+        'List three agreed goals, the result and supporting evidence for each, and what you contributed.',
+        'Identify any gap worth raising before the deadline.',
+      ],
+      practiceHint: 'Document one goal, result, and your contribution...',
+      templateExample:
+          'Goal: Cut deploy time | Result: Down 35% across Q1–Q2 | Contribution: Built automated smoke checks.',
+      expectedOutcome:
+          'A short evidence summary ready for the self-review or appraisal.',
+    );
+
+    const payChecklistTool = ToolResource(
+      id: 'T-P004-02',
+      title: 'Rating and Pay Discussion Checklist',
+      helpsWith:
+          'Prepare questions about the decisions and timing that affect compensation.',
+      durationLabel: '3 min tool',
+      icon: Icons.checklist_rtl_rounded,
+      steps: [
+        'Check the review criteria, who decides pay or bonuses, the link to rating, and the relevant dates.',
+        'Bring unanswered questions to the review.',
+      ],
+      practiceHint: 'Note the pay criteria and dates to confirm...',
+      templateExample:
+          '1. Review band weighting | 2. Calibration deadline | 3. Factors still open before comp cycle closes.',
+      expectedOutcome:
+          'A checklist of confirmed rules and questions to discuss with the manager.',
+    );
+
+    const appraisalCaseVideo = VideoResource(
+      id: 'V-P004-01',
+      title: 'Build an evidence-led appraisal case',
+      helpsWith:
+          'Show how to turn a work outcome into evidence tied to an agreed review criterion.',
+      creator: 'ConfiCircle Shorts',
+      durationSeconds: 36,
+      accentColor: Color(0xFF4475D7),
+      thumbnailOverlay: 'Link evidence to the rating',
+      captionCues: [
+        '0:00 — Anchor self-review bullets to agreed goals first.',
+        '0:12 — Pair each measurable outcome with your specific ownership.',
+        '0:24 — Surface gaps early while there is still time to act.',
+      ],
+    );
+
+    const payBonusVideo = VideoResource(
+      id: 'V-P004-02',
+      title: 'Ask how a rating affects pay or bonus',
+      helpsWith:
+          'Role-play asking about rating criteria, pay factors and decision timing without assuming a particular outcome.',
+      creator: 'ConfiCircle Shorts',
+      durationSeconds: 34,
+      accentColor: Color(0xFF173883),
+      thumbnailOverlay: 'Check the pay process',
+      captionCues: [
+        '0:00 — Separate the final rating conversation from compensation timing.',
+        '0:11 — Ask which factors influence pay or bonus beyond rating.',
+        '0:23 — Confirm the decision timeline and whether more context helps.',
+      ],
+    );
+
+    return const (
+      tools: [appraisalEvidenceTool, payChecklistTool],
+      videos: [appraisalCaseVideo, payBonusVideo],
+    );
   }
 
   static ToolResource findTool(
@@ -1724,8 +3029,16 @@ abstract final class WalkthroughContentCatalog {
     String? selectedGoalId,
     String toolId,
   ) {
-    final list = resourcesFor(problem, selectedGoalId).tools;
-    return list.firstWhere((t) => t.id == toolId, orElse: () => list.first);
+    final bundle = resourcesFor(problem, selectedGoalId);
+    for (final t in bundle.tools) {
+      if (t.id == toolId) return t;
+    }
+    for (final item in bundle.youMayLike) {
+      if (item.id == toolId && item.toolDetail != null) {
+        return item.toolDetail!;
+      }
+    }
+    return bundle.tools.first;
   }
 
   static VideoResource findVideo(
@@ -1735,6 +3048,175 @@ abstract final class WalkthroughContentCatalog {
   ) {
     final list = resourcesFor(problem, selectedGoalId).videos;
     return list.firstWhere((v) => v.id == videoId, orElse: () => list.first);
+  }
+
+  static ExploreResourceItem findResourceItem(
+    Level4Problem problem,
+    String? selectedGoalId,
+    String resourceId,
+  ) {
+    final bundle = resourcesFor(problem, selectedGoalId);
+    for (final item in bundle.youMayLike) {
+      if (item.id == resourceId) return item;
+    }
+    for (final t in bundle.tools) {
+      if (t.id == resourceId) {
+        return ExploreResourceItem.fromTool(t);
+      }
+    }
+    if (bundle.youMayLike.isNotEmpty) {
+      return bundle.youMayLike.first;
+    }
+    return ExploreResourceItem.fromTool(bundle.tools.first);
+  }
+}
+
+/// Resource type mapped to its dedicated Screen destination regardless of MediaType.
+enum ExploreResourceType {
+  tool,
+  oneSmallStep,
+  article,
+  quote,
+  doYouKnow,
+  practicalAdvice,
+  story,
+}
+
+extension ExploreResourceTypeInfo on ExploreResourceType {
+  String get routePrefix => switch (this) {
+    ExploreResourceType.tool => '/onboarding/screen-017',
+    ExploreResourceType.oneSmallStep => '/onboarding/screen-018',
+    ExploreResourceType.article => '/onboarding/screen-032',
+    ExploreResourceType.quote => '/onboarding/screen-033',
+    ExploreResourceType.doYouKnow => '/onboarding/screen-034',
+    ExploreResourceType.practicalAdvice => '/onboarding/screen-035',
+    ExploreResourceType.story => '/onboarding/screen-036',
+  };
+
+  String get displayLabel => switch (this) {
+    ExploreResourceType.tool => 'Tool',
+    ExploreResourceType.oneSmallStep => 'One Small Step',
+    ExploreResourceType.article => 'Article',
+    ExploreResourceType.quote => 'Quote',
+    ExploreResourceType.doYouKnow => 'Do You Know?',
+    ExploreResourceType.practicalAdvice => 'Practical Advice',
+    ExploreResourceType.story => 'Story',
+  };
+
+  IconData get icon => switch (this) {
+    ExploreResourceType.tool => Icons.build_circle_outlined,
+    ExploreResourceType.oneSmallStep => Icons.directions_run_rounded,
+    ExploreResourceType.article => Icons.article_outlined,
+    ExploreResourceType.quote => Icons.format_quote_rounded,
+    ExploreResourceType.doYouKnow => Icons.lightbulb_outline_rounded,
+    ExploreResourceType.practicalAdvice => Icons.tips_and_updates_outlined,
+    ExploreResourceType.story => Icons.auto_stories_outlined,
+  };
+
+  Color get accentColor => switch (this) {
+    ExploreResourceType.tool => const Color(0xFF173883),
+    ExploreResourceType.oneSmallStep => const Color(0xFF2B62D6),
+    ExploreResourceType.article => const Color(0xFF1E4C9A),
+    ExploreResourceType.quote => const Color(0xFF5A43B5),
+    ExploreResourceType.doYouKnow => const Color(0xFF0E7C66),
+    ExploreResourceType.practicalAdvice => const Color(0xFFE04832),
+    ExploreResourceType.story => const Color(0xFFB35C1E),
+  };
+
+  Color get badgeBackground => switch (this) {
+    ExploreResourceType.tool => const Color(0xFFE7EFFC),
+    ExploreResourceType.oneSmallStep => const Color(0xFFE3F0FE),
+    ExploreResourceType.article => const Color(0xFFE6EEFA),
+    ExploreResourceType.quote => const Color(0xFFEEEAFC),
+    ExploreResourceType.doYouKnow => const Color(0xFFE1F5EE),
+    ExploreResourceType.practicalAdvice => const Color(0xFFFDECE8),
+    ExploreResourceType.story => const Color(0xFFFBEFE4),
+  };
+}
+
+/// Underlying media format handled uniformly by CommonMediaHandler.
+enum ResourceMediaType {
+  none,
+  video,
+  audio,
+  image,
+  documentLink,
+}
+
+/// Unified resource item rendered in "You May Like" and detail Screens 018 & 032–036.
+class ExploreResourceItem {
+  const ExploreResourceItem({
+    required this.id,
+    required this.resourceType,
+    required this.mediaType,
+    required this.title,
+    required this.description,
+    this.highlightText,
+    this.content,
+    this.thumbnailOverlay,
+    this.accentColor = const Color(0xFF4475D7),
+    this.displayOrder = 1,
+    this.fileUrl,
+    this.fileLabel,
+    this.mediaDurationSeconds = 32,
+    this.captionCues = const [],
+    this.toolDetail,
+  });
+
+  final String id;
+  final ExploreResourceType resourceType;
+  final ResourceMediaType mediaType;
+  final String title;
+  final String description;
+  final String? highlightText;
+  final String? content;
+  final String? thumbnailOverlay;
+  final Color accentColor;
+  final int displayOrder;
+  final String? fileUrl;
+  final String? fileLabel;
+  final int mediaDurationSeconds;
+  final List<String> captionCues;
+  final ToolResource? toolDetail;
+
+  ExploreResourceItem copyWith({int? displayOrder}) {
+    return ExploreResourceItem(
+      id: id,
+      resourceType: resourceType,
+      mediaType: mediaType,
+      title: title,
+      description: description,
+      highlightText: highlightText,
+      content: content,
+      thumbnailOverlay: thumbnailOverlay,
+      accentColor: accentColor,
+      displayOrder: displayOrder ?? this.displayOrder,
+      fileUrl: fileUrl,
+      fileLabel: fileLabel,
+      mediaDurationSeconds: mediaDurationSeconds,
+      captionCues: captionCues,
+      toolDetail: toolDetail,
+    );
+  }
+
+  factory ExploreResourceItem.fromTool(ToolResource tool) {
+    return ExploreResourceItem(
+      id: tool.id,
+      resourceType: ExploreResourceType.tool,
+      mediaType: tool.mediaType,
+      title: tool.title,
+      description: tool.helpsWith,
+      highlightText: tool.expectedOutcome,
+      content: tool.content,
+      thumbnailOverlay: tool.thumbnailLabel,
+      accentColor: tool.mediaAccentColor,
+      displayOrder: tool.displayOrder,
+      fileUrl: tool.fileUrl,
+      fileLabel: tool.fileLabel,
+      mediaDurationSeconds: tool.mediaDurationSeconds,
+      captionCues: tool.mediaCaptionCues,
+      toolDetail: tool,
+    );
   }
 }
 
@@ -1750,6 +3232,15 @@ class ToolResource {
     required this.practiceHint,
     required this.templateExample,
     this.expectedOutcome,
+    this.content,
+    this.mediaType = ResourceMediaType.none,
+    this.fileUrl,
+    this.fileLabel,
+    this.mediaDurationSeconds = 30,
+    this.mediaCaptionCues = const [],
+    this.mediaAccentColor = const Color(0xFF4475D7),
+    this.thumbnailLabel,
+    this.displayOrder = 1,
   });
 
   final String id;
@@ -1761,6 +3252,15 @@ class ToolResource {
   final String practiceHint;
   final String templateExample;
   final String? expectedOutcome;
+  final String? content;
+  final ResourceMediaType mediaType;
+  final String? fileUrl;
+  final String? fileLabel;
+  final int mediaDurationSeconds;
+  final List<String> mediaCaptionCues;
+  final Color mediaAccentColor;
+  final String? thumbnailLabel;
+  final int displayOrder;
 }
 
 /// Curated YouTube Short item displayed on Screen 016 and played on Screen 018.

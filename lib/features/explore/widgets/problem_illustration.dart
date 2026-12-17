@@ -425,6 +425,205 @@ class _ProblemScenePainter extends CustomPainter {
           sc + const Offset(7, -4),
           checkP,
         );
+
+      case ProblemArtStyle.clientMeetingPrep:
+        // Professional with headset at desk + laptop call + 3-line focus card
+        _drawDesk(canvas, w, h);
+        _drawSeatedCharacter(
+          canvas,
+          Offset(w * 0.36, h * 0.54),
+          woman: true,
+          coatColor: _navy,
+          headphones: true,
+        );
+        // Laptop call screen on desk right
+        p.color = _navyDark;
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTWH(w * 0.52, h * 0.53, 36, 22),
+            const Radius.circular(4),
+          ),
+          p,
+        );
+        p.color = _teal;
+        canvas.drawCircle(Offset(w * 0.64, h * 0.64), 5, p);
+        // 3-line client focus cue card floating upper right
+        p.color = Colors.white;
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTWH(w * 0.60, h * 0.14, 42, 32),
+            const Radius.circular(6),
+          ),
+          p,
+        );
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTWH(w * 0.60, h * 0.14, 42, 32),
+            const Radius.circular(6),
+          ),
+          Paint()
+            ..color = _navy
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.6,
+        );
+        for (var i = 0; i < 3; i++) {
+          p.color = i == 0 ? _coral : _sky;
+          canvas.drawRRect(
+            RRect.fromRectAndRadius(
+              Rect.fromLTWH(w * 0.635, h * (0.19 + i * 0.08), 30, 3.2),
+              const Radius.circular(2),
+            ),
+            p,
+          );
+        }
+
+      case ProblemArtStyle.seniorPresentation:
+        // Presentation board + confident speaker + senior executive audience
+        p.color = Colors.white;
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTWH(w * 0.16, h * 0.14, 52, 36),
+            const Radius.circular(6),
+          ),
+          p,
+        );
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTWH(w * 0.16, h * 0.14, 52, 36),
+            const Radius.circular(6),
+          ),
+          Paint()
+            ..color = _navy
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.7,
+        );
+        // Decision chart bars on board
+        p.color = _sky;
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTWH(w * 0.21, h * 0.34, 7, 11),
+            const Radius.circular(2),
+          ),
+          p,
+        );
+        p.color = _navy;
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTWH(w * 0.29, h * 0.27, 7, 18),
+            const Radius.circular(2),
+          ),
+          p,
+        );
+        p.color = _coral;
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTWH(w * 0.37, h * 0.21, 7, 24),
+            const Radius.circular(2),
+          ),
+          p,
+        );
+        // Speaker + senior table listeners
+        _drawSeatedCharacter(
+          canvas,
+          Offset(w * 0.56, h * 0.52),
+          woman: false,
+          coatColor: _navy,
+        );
+        _drawSeatedCharacter(
+          canvas,
+          Offset(w * 0.78, h * 0.58),
+          woman: true,
+          coatColor: _navyDark,
+        );
+        p.color = _desk;
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTWH(w * 0.44, h * 0.76, w * 0.46, 10),
+            const Radius.circular(4),
+          ),
+          p,
+        );
+
+      case ProblemArtStyle.promotionLadder:
+        // Ascending next-level staircase + milestone star + achiever
+        for (var i = 0; i < 3; i++) {
+          p.color = i == 2 ? _navy : (i == 1 ? _sky : const Color(0xFFB5CCE8));
+          const stepW = 22.0;
+          final stepH = 14.0 + i * 12.0;
+          canvas.drawRRect(
+            RRect.fromRectAndRadius(
+              Rect.fromLTWH(
+                w * (0.46 + i * 0.14),
+                h * 0.78 - stepH,
+                stepW,
+                stepH,
+              ),
+              const Radius.circular(4),
+            ),
+            p,
+          );
+        }
+        p.color = _coral;
+        canvas.drawCircle(Offset(w * 0.80, h * 0.22), 10, p);
+        p.color = Colors.white;
+        canvas.drawCircle(Offset(w * 0.80, h * 0.22), 4.2, p);
+        _drawSeatedCharacter(
+          canvas,
+          Offset(w * 0.29, h * 0.56),
+          woman: true,
+          coatColor: _navy,
+        );
+        p.color = _desk;
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTWH(w * 0.15, h * 0.77, w * 0.72, 8),
+            const Radius.circular(4),
+          ),
+          p,
+        );
+
+      case ProblemArtStyle.performanceAppraisal:
+        // Appraisal scorecard clipboard with green checkmarks + rating marker
+        _drawDesk(canvas, w, h);
+        _drawSeatedCharacter(
+          canvas,
+          Offset(w * 0.34, h * 0.55),
+          woman: false,
+          coatColor: _navy,
+        );
+        p.color = Colors.white;
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTWH(w * 0.55, h * 0.18, 46, 54),
+            const Radius.circular(7),
+          ),
+          p,
+        );
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTWH(w * 0.55, h * 0.18, 46, 54),
+            const Radius.circular(7),
+          ),
+          Paint()
+            ..color = _navy
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.6,
+        );
+        for (var i = 0; i < 3; i++) {
+          final ry = h * (0.28 + i * 0.14);
+          p.color = _green;
+          canvas.drawCircle(Offset(w * 0.61, ry), 3.4, p);
+          p.color = _sky;
+          canvas.drawRRect(
+            RRect.fromRectAndRadius(
+              Rect.fromLTWH(w * 0.66, ry - 2, 23, 3.8),
+              const Radius.circular(2),
+            ),
+            p,
+          );
+        }
+        p.color = _coral;
+        canvas.drawCircle(Offset(w * 0.78, h * 0.20), 6.5, p);
     }
   }
 

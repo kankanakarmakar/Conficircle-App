@@ -235,6 +235,21 @@ class _Screen011ProblemIntroState extends ConsumerState<Screen011ProblemIntro> {
                           ),
                           const SizedBox(height: 18),
 
+                          if (problem.problemTitle != null &&
+                              problem.problemTitle!.isNotEmpty) ...[
+                            Text(
+                              problem.problemTitle!,
+                              style: const TextStyle(
+                                fontFamily: TourTypography.sansFamily,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 0.2,
+                                color: _brandBlue,
+                              ),
+                            ),
+                            const SizedBox(height: 5),
+                          ],
+
                           Text(
                             problem.statement,
                             style: const TextStyle(
