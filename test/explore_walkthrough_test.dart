@@ -596,10 +596,12 @@ void main() {
       await tester.tap(find.text('Next'));
       await tester.pumpAndSettle();
 
-      // Screen 020 -> Interactive Review & Readiness check -> Screen 021
+      // Screen 020 -> Review Your Action Plan -> Screen 021
       expect(find.text('Review Your\nAction Plan'), findsOneWidget);
-      await tester.tap(find.text('This plan feels realistic and ready to try'));
-      await tester.pump();
+      expect(
+        find.text('This plan feels realistic and ready to try'),
+        findsNothing,
+      );
       await tester.tap(find.text('Next'));
       await tester.pumpAndSettle();
 

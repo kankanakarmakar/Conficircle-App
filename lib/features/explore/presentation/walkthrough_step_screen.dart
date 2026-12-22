@@ -57,7 +57,6 @@ class _WalkthroughStepScreenState extends ConsumerState<WalkthroughStepScreen> {
   bool _showWhatError = false;
   bool _showActionAiBox = false;
   bool _showSuccessAiBox = false;
-  bool _reviewFeelsRealistic = false;
   _RightAnswerFlashData? _activeCelebration;
 
   static const Color _bgTop = Color(0xFFF1F6FC);
@@ -103,7 +102,6 @@ class _WalkthroughStepScreenState extends ConsumerState<WalkthroughStepScreen> {
       _showWhatError = false;
       _showActionAiBox = false;
       _showSuccessAiBox = false;
-      _reviewFeelsRealistic = false;
       _activeCelebration = null;
       if (oldWidget.problemId != widget.problemId) {
         _toolsScrollController
@@ -2010,65 +2008,6 @@ class _WalkthroughStepScreenState extends ConsumerState<WalkthroughStepScreen> {
                         ),
                       ),
                     ],
-                  ),
-                ),
-                const SizedBox(height: 12),
-
-                // Interactive readiness confirmation pill
-                InkWell(
-                  onTap: () {
-                    final isMuted = ref.read(intakeMutedProvider);
-                    (ref.read(
-                      exploreAudioProvider,
-                    )..setMuted(isMuted)).playSelectTick();
-                    setState(() {
-                      _reviewFeelsRealistic = !_reviewFeelsRealistic;
-                    });
-                  },
-                  borderRadius: BorderRadius.circular(16),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 180),
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 12,
-                    ),
-                    decoration: BoxDecoration(
-                      color: _reviewFeelsRealistic
-                          ? const Color(0xFFE3F4EC)
-                          : AppColors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color: _reviewFeelsRealistic
-                            ? const Color(0xFF8FD4B2)
-                            : const Color(0xFFDCE5F4),
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          _reviewFeelsRealistic
-                              ? Icons.check_circle_rounded
-                              : Icons.radio_button_unchecked_rounded,
-                          size: 21,
-                          color: _reviewFeelsRealistic
-                              ? const Color(0xFF1B7A4B)
-                              : AppColors.darkBlue,
-                        ),
-                        const SizedBox(width: 10),
-                        const Expanded(
-                          child: Text(
-                            'This plan feels realistic and ready to try',
-                            style: TextStyle(
-                              fontFamily: TourTypography.sansFamily,
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.nearBlackText,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
                   ),
                 ),
               ],
